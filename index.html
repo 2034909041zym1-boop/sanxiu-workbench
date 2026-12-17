@@ -598,6 +598,7 @@ textarea {
       </div>
     </div>
     <div class="top-actions">
+      <button class="btn btn-sm" id="btnSync" title="剪贴板粘贴导入与一键复制">剪贴板</button>
       <button class="btn btn-sm" id="btnImport" title="导入 JSON 存档">导入</button>
       <button class="btn btn-primary btn-sm" id="btnExport" title="导出 JSON 存档">导出</button>
       <button class="btn btn-icon btn-sm" id="btnSettings" title="密码锁与设置">🔒</button>
@@ -642,6 +643,29 @@ textarea {
     <div id="pinError" style="color:var(--accent);font-size:12.5px;min-height:18px;"></div>
     <div class="modal-actions">
       <button class="btn btn-primary" id="btnPinUnlock">解锁进入</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Clipboard Sync Modal -->
+<div class="overlay hidden" id="syncOverlay">
+  <div class="modal" style="max-width:560px;">
+    <h3>剪贴板快速同步（免下载文件）</h3>
+    <p>把 AI 给的【增量更新 JSON】直接粘贴进下方即可合并，不覆盖原有 159 章存档；改完稿也可一键复制本章 JSON 发回给 AI。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px;">
+      <button class="btn btn-primary btn-sm" id="btnCopyCurrentJson">📋 复制当前章节 JSON</button>
+      <button class="btn btn-sm" id="btnCopyFullJson">📋 复制全量存档 JSON</button>
+      <button class="btn btn-sm" id="btnReadClipboard">📥 读取剪贴板</button>
+    </div>
+    <div class="field">
+      <label>粘贴 JSON 内容（支持带 ```json 代码块，自动清理）</label>
+      <textarea id="pasteJsonInput" rows="7" placeholder="长按粘贴 AI 发来的增量 JSON 或完整存档 JSON..." style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;"></textarea>
+    </div>
+    <div class="modal-actions" style="flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-sm" id="btnCloseSync">关闭</button>
+      <button class="btn btn-sm" id="btnPasteOverwrite">全量覆盖导入</button>
+      <button class="btn btn-primary btn-sm" id="btnPasteMerge">智能合并导入（推荐）</button>
     </div>
   </div>
 </div>
@@ -1485,6 +1509,7 @@ textarea {
         <div class="card-header">
           <h2 class="card-title">当前编辑章节（单章轻载模式）</h2>
           <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary btn-sm" id="btnCopyDraftJson">复制本章JSON</button>
             <button class="btn btn-sm" id="btnCopyDraft">复制正文</button>
             <button class="btn btn-danger btn-sm" id="btnClearDraft">清空开新章</button>
           </div>
@@ -1501,7 +1526,7 @@ textarea {
           <span class="stat-chip">平均段长：<strong>${st.avg}</strong> 字（原书指纹 26.7 字）</span>
         </div>
         <div class="field">
-          <label>正文编辑区（改完后点顶部【导出】发给 AI 做全量逐行 Diff）</label>
+          <label>正文编辑区（改完点上方【复制本章JSON】直接贴给 AI 做逐行 Diff，无需下载文件）</label>
           <textarea class="draft-textarea" id="draftContent" placeholder="在此撰写或修改当前章节正文...">${escapeHtml(d.content)}</textarea>
         </div>
       </div>
@@ -1526,6 +1551,10 @@ textarea {
       scheduleSave();
     });
 
+    document.getElementById("btnCopyDraftJson").addEventListener("click", () => {
+      const payload = JSON.stringify({ currentDraft: data.currentDraft }, null, 2);
+      copyTextToClipboard(payload, "已复制当前章节 JSON，可直接粘贴发给 AI");
+    });
     document.getElementById("btnCopyDraft").addEventListener("click", () => {
       const text = `${d.num} ${d.title}\n\n${d.content}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1845,6 +1874,194 @@ textarea {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("已导出最新 .json 存档");
   });
+
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMsg || "已复制到剪贴板");
+      }).catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.top = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(ok ? (successMsg || "已复制到剪贴板") : "复制失败，请手动长按复制");
+    } catch (e) {
+      showToast("复制失败，请手动长按复制");
+    }
+  }
+
+  function cleanPastedJson(raw) {
+    let s = String(raw || "").trim();
+    if (s.startsWith("```")) {
+      s = s.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    }
+    return s;
+  }
+
+  function upsertArrayByKey(targetArr, incomingArr, keyFn) {
+    if (!Array.isArray(incomingArr)) return targetArr;
+    const result = Array.isArray(targetArr) ? targetArr.slice() : [];
+    incomingArr.forEach(item => {
+      if (!item || typeof item !== "object") return;
+      const k = keyFn(item);
+      const idx = k ? result.findIndex(x => x && keyFn(x) === k) : -1;
+      if (idx >= 0) {
+        result[idx] = Object.assign({}, result[idx], item);
+      } else {
+        result.push(item);
+      }
+    });
+    return result;
+  }
+
+  function mergePatchIntoData(patch) {
+    if (!patch || typeof patch !== "object") throw new Error("invalid");
+    const stats = [];
+    if (patch.meta && typeof patch.meta === "object") {
+      data.meta = Object.assign({}, data.meta, patch.meta);
+      stats.push("核心设定");
+    }
+    if (patch.currentDraft && typeof patch.currentDraft === "object") {
+      data.currentDraft = Object.assign({}, data.currentDraft, patch.currentDraft);
+      stats.push("当前章节正文");
+    }
+    if (Array.isArray(patch.chapters) && patch.chapters.length) {
+      data.chapters = upsertArrayByKey(data.chapters, patch.chapters, x => x.id || x.num);
+      stats.push(`细纲+${patch.chapters.length}`);
+    }
+    if (Array.isArray(patch.characters) && patch.characters.length) {
+      data.characters = upsertArrayByKey(data.characters, patch.characters, x => x.id || x.name);
+      stats.push(`人物+${patch.characters.length}`);
+    }
+    if (Array.isArray(patch.foreshadows) && patch.foreshadows.length) {
+      data.foreshadows = upsertArrayByKey(data.foreshadows, patch.foreshadows, x => x.id || x.clue);
+      stats.push(`伏笔+${patch.foreshadows.length}`);
+    }
+    if (Array.isArray(patch.craftChecklist) && patch.craftChecklist.length) {
+      data.craftChecklist = upsertArrayByKey(data.craftChecklist, patch.craftChecklist, x => x.id || x.title);
+      stats.push(`错题卡+${patch.craftChecklist.length}`);
+    }
+    if (Array.isArray(patch.volumes) && patch.volumes.length) {
+      data.volumes = upsertArrayByKey(data.volumes, patch.volumes, x => x.id || x.title);
+      stats.push(`卷纲+${patch.volumes.length}`);
+    }
+    if (patch.baibaiBook && typeof patch.baibaiBook === "object") {
+      const bb = patch.baibaiBook;
+      if (bb.protagonistState && typeof bb.protagonistState === "object") {
+        data.baibaiBook.protagonistState = Object.assign({}, data.baibaiBook.protagonistState, bb.protagonistState);
+        stats.push("主角状态卡");
+      }
+      if (Array.isArray(bb.leaves) && bb.leaves.length) {
+        data.baibaiBook.leaves = upsertArrayByKey(data.baibaiBook.leaves, bb.leaves, x => x.chapter || x.id);
+        stats.push(`柏宝书叶+${bb.leaves.length}`);
+      }
+      if (Array.isArray(bb.npcProfiles) && bb.npcProfiles.length) {
+        data.baibaiBook.npcProfiles = upsertArrayByKey(data.baibaiBook.npcProfiles, bb.npcProfiles, x => x.name || x.id);
+        stats.push(`NPC视野+${bb.npcProfiles.length}`);
+      }
+      if (Array.isArray(bb.unitSummaries) && bb.unitSummaries.length) {
+        data.baibaiBook.unitSummaries = upsertArrayByKey(data.baibaiBook.unitSummaries, bb.unitSummaries, x => x.range || x.id);
+        stats.push(`单元摘要+${bb.unitSummaries.length}`);
+      }
+    }
+    if (typeof patch.accessPin === "string" && patch.accessPin.trim()) {
+      data.accessPin = patch.accessPin.trim();
+    }
+    data = normalizeData(data);
+    return stats;
+  }
+
+  const syncOverlay = document.getElementById("syncOverlay");
+  const pasteJsonInput = document.getElementById("pasteJsonInput");
+
+  document.getElementById("btnSync").addEventListener("click", () => {
+    pasteJsonInput.value = "";
+    syncOverlay.classList.remove("hidden");
+  });
+  document.getElementById("btnCloseSync").addEventListener("click", () => {
+    syncOverlay.classList.add("hidden");
+  });
+  syncOverlay.addEventListener("click", e => {
+    if (e.target === syncOverlay) syncOverlay.classList.add("hidden");
+  });
+
+  document.getElementById("btnCopyCurrentJson").addEventListener("click", () => {
+    const payload = JSON.stringify({ currentDraft: data.currentDraft }, null, 2);
+    copyTextToClipboard(payload, "已复制当前章节 JSON，可直接粘贴发给 AI");
+  });
+
+  document.getElementById("btnCopyFullJson").addEventListener("click", () => {
+    const payload = JSON.stringify(data, null, 2);
+    copyTextToClipboard(payload, `已复制全量存档 JSON（${data.chapters.length}章）`);
+  });
+
+  document.getElementById("btnReadClipboard").addEventListener("click", async () => {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          pasteJsonInput.value = txt;
+          showToast("已读取剪贴板内容");
+        } else {
+          showToast("剪贴板为空");
+        }
+      } catch (e) {
+        showToast("浏览器限制自动读取，请直接长按下方输入框粘贴");
+        pasteJsonInput.focus();
+      }
+    } else {
+      showToast("请直接长按下方输入框粘贴");
+      pasteJsonInput.focus();
+    }
+  });
+
+  document.getElementById("btnPasteMerge").addEventListener("click", () => {
+    const cleaned = cleanPastedJson(pasteJsonInput.value);
+    if (!cleaned) { showToast("请先粘贴 JSON 内容"); return; }
+    try {
+      const parsed = JSON.parse(cleaned);
+      const stats = mergePatchIntoData(parsed);
+      initDefaultOpenUnits();
+      safeSetStorage(STORAGE_KEY, JSON.stringify(data));
+      updateHeader("增量同步成功");
+      syncOverlay.classList.add("hidden");
+      render();
+      showToast(stats.length ? `已合并更新：${stats.join(" · ")}` : "已合并更新");
+    } catch (err) {
+      showToast("JSON 格式有误，请确认完整复制了全部内容");
+    }
+  });
+
+  document.getElementById("btnPasteOverwrite").addEventListener("click", () => {
+    const cleaned = cleanPastedJson(pasteJsonInput.value);
+    if (!cleaned) { showToast("请先粘贴完整存档 JSON"); return; }
+    try {
+      const parsed = JSON.parse(cleaned);
+      data = normalizeData(parsed);
+      initDefaultOpenUnits();
+      safeSetStorage(STORAGE_KEY, JSON.stringify(data));
+      updateHeader("全量导入成功");
+      syncOverlay.classList.add("hidden");
+      render();
+      showToast(`已全量导入：${data.chapters.length} 章 · ${data.characters.length} 角色 · ${data.baibaiBook.leaves.length} 叶节点`);
+    } catch (err) {
+      showToast("JSON 解析失败，请确认粘贴的是完整存档");
+    }
+  });
+
 
   document.getElementById("btnTheme").addEventListener("click", () => {
     prefs.theme = prefs.theme === "dark" ? "light" : "dark";
