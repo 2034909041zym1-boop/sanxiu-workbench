@@ -598,6 +598,7 @@ textarea {
       </div>
     </div>
     <div class="top-actions">
+      <button class="btn btn-sm" id="btnCloud" title="GitHub 私有仓库云同步">☁️ 云同步</button>
       <button class="btn btn-sm" id="btnSync" title="剪贴板粘贴导入与一键复制">剪贴板</button>
       <button class="btn btn-sm" id="btnImport" title="导入 JSON 存档">导入</button>
       <button class="btn btn-primary btn-sm" id="btnExport" title="导出 JSON 存档">导出</button>
@@ -666,6 +667,44 @@ textarea {
       <button class="btn btn-sm" id="btnCloseSync">关闭</button>
       <button class="btn btn-sm" id="btnPasteOverwrite">全量覆盖导入</button>
       <button class="btn btn-primary btn-sm" id="btnPasteMerge">智能合并导入（推荐）</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- GitHub Private Cloud Sync Modal -->
+<div class="overlay hidden" id="cloudOverlay">
+  <div class="modal" style="max-width:540px;">
+    <h3>☁️ GitHub 私有仓库云同步</h3>
+    <p>存档存在你自己的 <strong>Private 私有仓库</strong>（外人不可见），Token 仅存于当前设备本地浏览器。电脑改完点「推送」，手机打开点「拉取」即可无缝同步。</p>
+    <div id="cloudStatusBar" style="font-size:12.5px;color:var(--muted);margin:6px 0 12px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">尚未配置 Token（配置一次即可长期使用）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+      <button class="btn btn-primary btn-sm" id="btnCloudPull" style="flex:1;min-width:140px;">⬇️ 从云端拉取最新</button>
+      <button class="btn btn-sm" id="btnCloudPush" style="flex:1;min-width:140px;">⬆️ 推送本地到云端</button>
+    </div>
+    <details id="cloudConfigDetails" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg);">
+      <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);">⚙️ 云同步配置（每台设备填一次）</summary>
+      <div style="margin-top:10px;">
+        <div class="field">
+          <label>私有仓库（owner/repo）</label>
+          <input type="text" id="cloudRepoInput" placeholder="2034909041zym1-boop/sanxiu-workbench-data">
+        </div>
+        <div class="field">
+          <label>存档文件名</label>
+          <input type="text" id="cloudPathInput" placeholder="archive.json">
+        </div>
+        <div class="field">
+          <label>GitHub Personal Access Token（需具备该私有仓库 Contents 读写权限）</label>
+          <input type="password" id="cloudTokenInput" placeholder="ghp_... 或 github_pat_..." autocomplete="off">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+          <button class="btn btn-danger btn-sm" id="btnCloudClear">清除 Token</button>
+          <button class="btn btn-primary btn-sm" id="btnCloudSave">保存配置</button>
+        </div>
+      </div>
+    </details>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-sm" id="btnCloseCloud">关闭</button>
     </div>
   </div>
 </div>
@@ -2061,6 +2100,202 @@ textarea {
       showToast("JSON 解析失败，请确认粘贴的是完整存档");
     }
   });
+
+  // ===== GitHub Private Cloud Sync =====
+  const CLOUD_KEY = "sanxiu_workbench_cloud_v1";
+  let cloudCfg = {
+    repo: "2034909041zym1-boop/sanxiu-workbench-data",
+    path: "archive.json",
+    token: "",
+    lastSync: ""
+  };
+
+  function loadCloudCfg() {
+    const raw = safeGetStorage(CLOUD_KEY);
+    if (raw) {
+      try { cloudCfg = Object.assign(cloudCfg, JSON.parse(raw)); } catch (e) {}
+    }
+  }
+  loadCloudCfg();
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = String(b64 || "").replace(/\s+/g, "");
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  const cloudOverlay = document.getElementById("cloudOverlay");
+  const cloudStatusBar = document.getElementById("cloudStatusBar");
+  const cloudRepoInput = document.getElementById("cloudRepoInput");
+  const cloudPathInput = document.getElementById("cloudPathInput");
+  const cloudTokenInput = document.getElementById("cloudTokenInput");
+  const cloudConfigDetails = document.getElementById("cloudConfigDetails");
+
+  function refreshCloudUi(customMsg) {
+    cloudRepoInput.value = cloudCfg.repo || "2034909041zym1-boop/sanxiu-workbench-data";
+    cloudPathInput.value = cloudCfg.path || "archive.json";
+    cloudTokenInput.value = cloudCfg.token || "";
+    if (customMsg) {
+      cloudStatusBar.textContent = customMsg;
+    } else if (!cloudCfg.token) {
+      cloudStatusBar.textContent = "尚未配置 Token：请展开下方「云同步配置」粘贴你的 GitHub Token（每台设备只需填一次）。";
+      cloudConfigDetails.open = true;
+    } else {
+      cloudStatusBar.textContent = `已连接私有仓库 ${cloudCfg.repo} · ${cloudCfg.lastSync ? "上次同步：" + cloudCfg.lastSync : "随时可拉取或推送"}`;
+      cloudConfigDetails.open = false;
+    }
+  }
+
+  document.getElementById("btnCloud").addEventListener("click", () => {
+    refreshCloudUi();
+    cloudOverlay.classList.remove("hidden");
+  });
+  document.getElementById("btnCloseCloud").addEventListener("click", () => {
+    cloudOverlay.classList.add("hidden");
+  });
+  cloudOverlay.addEventListener("click", e => {
+    if (e.target === cloudOverlay) cloudOverlay.classList.add("hidden");
+  });
+
+  document.getElementById("btnCloudSave").addEventListener("click", () => {
+    cloudCfg.repo = (cloudRepoInput.value || "").trim() || "2034909041zym1-boop/sanxiu-workbench-data";
+    cloudCfg.path = (cloudPathInput.value || "").trim() || "archive.json";
+    cloudCfg.token = (cloudTokenInput.value || "").trim();
+    safeSetStorage(CLOUD_KEY, JSON.stringify(cloudCfg));
+    refreshCloudUi();
+    showToast(cloudCfg.token ? "云同步配置已保存至本机" : "已保存（Token 为空）");
+  });
+
+  document.getElementById("btnCloudClear").addEventListener("click", () => {
+    cloudCfg.token = "";
+    safeSetStorage(CLOUD_KEY, JSON.stringify(cloudCfg));
+    refreshCloudUi();
+    showToast("已清除本机保存的 Token");
+  });
+
+  async function ghCloudFetchFile() {
+    const repo = cloudCfg.repo.trim();
+    const fpath = cloudCfg.path.trim();
+    const url = `https://api.github.com/repos/${repo}/contents/${fpath}?t=${Date.now()}`;
+    const resp = await fetch(url, {
+      headers: {
+        "Authorization": `Bearer ${cloudCfg.token}`,
+        "Accept": "application/vnd.github+json"
+      }
+    });
+    return resp;
+  }
+
+  document.getElementById("btnCloudPull").addEventListener("click", async () => {
+    if (!cloudCfg.token) {
+      cloudConfigDetails.open = true;
+      showToast("请先在下方填入 GitHub Token 并保存");
+      return;
+    }
+    const btn = document.getElementById("btnCloudPull");
+    btn.disabled = true;
+    refreshCloudUi("正在从 GitHub 私有仓库拉取最新存档...");
+    try {
+      const resp = await ghCloudFetchFile();
+      if (!resp.ok) {
+        const errTxt = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 120)}`);
+      }
+      const meta = await resp.json();
+      let rawJson = "";
+      if (meta.content) {
+        rawJson = base64ToUtf8(meta.content);
+      } else if (meta.download_url) {
+        const rawResp = await fetch(meta.download_url, {
+          headers: { "Authorization": `Bearer ${cloudCfg.token}` }
+        });
+        rawJson = await rawResp.text();
+      } else {
+        throw new Error("云端文件为空");
+      }
+      const parsed = JSON.parse(rawJson);
+      data = normalizeData(parsed);
+      initDefaultOpenUnits();
+      safeSetStorage(STORAGE_KEY, JSON.stringify(data));
+      cloudCfg.lastSync = new Date().toLocaleString();
+      safeSetStorage(CLOUD_KEY, JSON.stringify(cloudCfg));
+      updateHeader("云端拉取成功");
+      refreshCloudUi(`拉取成功（${data.chapters.length} 章 · 当前：${data.currentDraft.num}）`);
+      render();
+      showToast(`已从云端拉取：${data.chapters.length} 章 · ${data.baibaiBook.leaves.length} 叶节点`);
+    } catch (err) {
+      refreshCloudUi("拉取失败：" + (err.message || err));
+      showToast("云端拉取失败，请检查 Token 权限或网络");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("btnCloudPush").addEventListener("click", async () => {
+    if (!cloudCfg.token) {
+      cloudConfigDetails.open = true;
+      showToast("请先在下方填入 GitHub Token 并保存");
+      return;
+    }
+    const btn = document.getElementById("btnCloudPush");
+    btn.disabled = true;
+    refreshCloudUi("正在推送本地存档到 GitHub 私有仓库...");
+    try {
+      let sha = undefined;
+      const checkResp = await ghCloudFetchFile();
+      if (checkResp.ok) {
+        const existing = await checkResp.json();
+        sha = existing.sha;
+      } else if (checkResp.status !== 404) {
+        throw new Error(`检查云端状态失败 HTTP ${checkResp.status}`);
+      }
+      const jsonStr = JSON.stringify(data, null, 2);
+      const b64 = utf8ToBase64(jsonStr);
+      const repo = cloudCfg.repo.trim();
+      const fpath = cloudCfg.path.trim();
+      const putBody = {
+        message: `Sync ${data.currentDraft.num || "archive"} (${new Date().toISOString()})`,
+        content: b64
+      };
+      if (sha) putBody.sha = sha;
+      const putResp = await fetch(`https://api.github.com/repos/${repo}/contents/${fpath}`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${cloudCfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(putBody)
+      });
+      if (!putResp.ok) {
+        const errTxt = await putResp.text();
+        throw new Error(`HTTP ${putResp.status}: ${errTxt.slice(0, 120)}`);
+      }
+      cloudCfg.lastSync = new Date().toLocaleString();
+      safeSetStorage(CLOUD_KEY, JSON.stringify(cloudCfg));
+      updateHeader("云端推送成功");
+      refreshCloudUi(`推送成功（${cloudCfg.lastSync}），换设备点拉取即可同步`);
+      showToast("已推送到 GitHub 私有仓库");
+    } catch (err) {
+      refreshCloudUi("推送失败：" + (err.message || err));
+      showToast("云端推送失败，请检查 Token 权限或网络");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
 
 
   document.getElementById("btnTheme").addEventListener("click", () => {
