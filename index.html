@@ -2410,11 +2410,14 @@ textarea {
     scriptUrl: "",
     secret: "112233",
     autoSave: true,
-    lastSync: ""
+    lastSync: "",
+    remoteUpdatedAt: ""
   };
   let driveAutoTimer = null;
   let driveSyncInFlight = false;
   let driveSyncPending = false;
+  let driveConflictBlocked = false;
+  let driveConflictModalShown = false;
 
   const GAS_TEMPLATE = [
     "const FOLDER_ID = '1zAAaQMtqmYaXYLmaolEpP88Y6Ks9P2P7';",
@@ -2505,12 +2508,43 @@ textarea {
     }
   }
 
-  async function pushToDrive(isAuto) {
+  function inspectArchiveStats(obj) {
+    const ch = Array.isArray(obj && obj.chapters) ? obj.chapters.length : 0;
+    const el = Array.isArray(obj && obj.editLog) ? obj.editLog.length : 0;
+    const prov = Array.isArray(obj && obj.currentDraft && obj.currentDraft.provenance) ? obj.currentDraft.provenance.length : 0;
+    const draftNum = (obj && obj.currentDraft && obj.currentDraft.num) ? String(obj.currentDraft.num) : "";
+    return { ch, el, prov, draftNum };
+  }
+
+  async function fetchRemoteDriveSnapshot() {
+    const base = driveCfg.scriptUrl.trim();
+    const sep = base.includes("?") ? "&" : "?";
+    const url = `${base}${sep}key=${encodeURIComponent((driveCfg.secret || "112233").trim())}&t=${Date.now()}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const res = await resp.json();
+    if (!res || !res.ok) {
+      if (res && res.error === "file_not_found") return { exists: false };
+      throw new Error((res && res.error) || "Drive 检查失败");
+    }
+    let parsed = null;
+    try { parsed = res.content ? JSON.parse(res.content) : null; } catch (e) {}
+    return {
+      exists: true,
+      updatedAt: res.updatedAt || "",
+      stats: inspectArchiveStats(parsed)
+    };
+  }
+
+  async function pushToDrive(isAuto, forceOverwrite = false) {
     if (!driveCfg.scriptUrl) {
       if (!isAuto) {
         driveConfigDetails.open = true;
         showToast("请先填入 Google Apps Script 网址并保存");
       }
+      return;
+    }
+    if (isAuto && driveConflictBlocked) {
       return;
     }
     if (driveSyncInFlight) {
@@ -2521,11 +2555,68 @@ textarea {
     const btn = document.getElementById("btnDrivePush");
     if (btn) btn.disabled = true;
     if (isAuto) {
-      updateHeader("正在自动存入 Drive...");
+      updateHeader("正在校验云端版本...");
     } else {
-      refreshDriveUi("正在存入 Google Drive...");
+      refreshDriveUi("正在校验云端版本并准备存入 Google Drive...");
     }
     try {
+      if (!forceOverwrite) {
+        const remote = await fetchRemoteDriveSnapshot();
+        if (remote && remote.exists) {
+          const remoteMs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+          const localKnownMs = driveCfg.remoteUpdatedAt ? Date.parse(driveCfg.remoteUpdatedAt) : 0;
+          const localStats = inspectArchiveStats(data);
+          const remoteStats = remote.stats || { ch: 0, el: 0, prov: 0, draftNum: "" };
+          const reasons = [];
+          if (remoteMs && (!localKnownMs || remoteMs > localKnownMs + 2000)) {
+            reasons.push(`云端修改时间（${new Date(remoteMs).toLocaleString()}）晚于本机上次同步基准`);
+          }
+          if (remoteStats.prov > 0 && localStats.prov === 0) {
+            reasons.push(`云端含 ${remoteStats.prov} 段溯源数据，而本机为 0`);
+          }
+          if (remoteStats.ch > localStats.ch) {
+            reasons.push(`云端已归档 ${remoteStats.ch} 章，多于本机的 ${localStats.ch} 章`);
+          }
+          if (remoteStats.el > localStats.el) {
+            reasons.push(`云端含 ${remoteStats.el} 条错题规则，多于本机的 ${localStats.el} 条`);
+          }
+          if (reasons.length > 0) {
+            driveConflictBlocked = true;
+            const summary = reasons.join("；");
+            updateHeader("⚠️ 已拦截：云端有更新版本");
+            refreshDriveUi(`⚠️ 已拦截写入（防倒灌保护）：${summary}。请先点「从 Drive 拉取最新」。`);
+            if (isAuto) {
+              showToast("⚠️ 云端有更新版本，已自动拦截覆盖！请先拉取最新", 4200);
+              if (!driveConflictModalShown) {
+                driveConflictModalShown = true;
+                openConfirm(
+                  "⚠️ 云端有更新版本（已拦截自动覆盖）",
+                  `检测到 Google Drive 上存在更新的存档，已自动阻止本机旧缓存回写：\n\n• ${reasons.join("\n• ")}\n\n点击「确认」立即从 Drive 拉取最新版本（推荐）；点击「取消」暂不拉取（自动上传将保持暂停）。`,
+                  () => {
+                    const pullBtn = document.getElementById("btnDrivePull");
+                    if (pullBtn) pullBtn.click();
+                  }
+                );
+              }
+            } else {
+              openConfirm(
+                "⚠️ 云端有更新版本，确定要强行覆盖吗？",
+                `防倒灌校验拦截了本次存入：\n\n• ${reasons.join("\n• ")}\n\n建议先点击「取消」，再点「⬇️ 从 Drive 拉取最新」同步云端内容。\n如果你确认要以当前页面内容强行覆盖云端，请点击「确认」。`,
+                () => {
+                  pushToDrive(false, true);
+                }
+              );
+            }
+            return;
+          }
+        }
+      }
+
+      if (isAuto) {
+        updateHeader("正在自动存入 Drive...");
+      } else {
+        refreshDriveUi("正在存入 Google Drive...");
+      }
       const jsonStr = JSON.stringify(data, null, 2);
       const resp = await fetch(driveCfg.scriptUrl.trim(), {
         method: "POST",
@@ -2538,7 +2629,13 @@ textarea {
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const res = await resp.json();
       if (!res || !res.ok) throw new Error((res && res.error) || "Drive 返回异常");
+      driveConflictBlocked = false;
+      driveConflictModalShown = false;
+      driveConflictBlocked = false;
+      driveConflictModalShown = false;
       driveCfg.lastSync = new Date().toLocaleString();
+      if (res.updatedAt) driveCfg.remoteUpdatedAt = res.updatedAt;
+      if (res.updatedAt) driveCfg.remoteUpdatedAt = res.updatedAt;
       safeSetStorage(DRIVE_KEY, JSON.stringify(driveCfg));
       updateHeader(isAuto ? "已自动存入 Drive" : "已存入 Drive");
       refreshDriveUi(`已存入 Google Drive（${data.chapters.length} 章 · ${driveCfg.lastSync}）`);
@@ -2550,9 +2647,11 @@ textarea {
     } finally {
       driveSyncInFlight = false;
       if (btn) btn.disabled = false;
-      if (driveSyncPending) {
+      if (driveSyncPending && !driveConflictBlocked) {
         driveSyncPending = false;
         scheduleDriveAutoSave();
+      } else {
+        driveSyncPending = false;
       }
     }
   }
