@@ -830,12 +830,12 @@ textarea {
       baibaiBook: {
         currentAnchor: "",
         protagonistState: {
-          timeAxis: "",
-          academic: "",
-          pressure: "",
-          sideHustle: "",
+          locationAndPersona: "",
+          realmAndArts: "",
+          injuriesAndRisks: "",
+          livelihoodAndAssets: "",
           items: "",
-          pending: ""
+          activeDebtsAndGoals: ""
         },
         volumeSummary: "",
         unitSummary: "",
@@ -907,27 +907,34 @@ textarea {
   function normalizeData(raw) {
     const base = createEmptyData();
     if (!raw || typeof raw !== "object") return base;
-    return {
+    window.__rawArchive = typeof structuredClone === "function" ? structuredClone(raw) : JSON.parse(JSON.stringify(raw));
+    const rawPs = (raw.baibaiBook && raw.baibaiBook.protagonistState) || {};
+    const mergedPs = Object.assign({}, base.baibaiBook.protagonistState, rawPs, {
+      locationAndPersona: rawPs.locationAndPersona ?? rawPs.timeAxis ?? "",
+      realmAndArts: rawPs.realmAndArts ?? rawPs.academic ?? "",
+      injuriesAndRisks: rawPs.injuriesAndRisks ?? rawPs.pressure ?? "",
+      livelihoodAndAssets: rawPs.livelihoodAndAssets ?? rawPs.sideHustle ?? "",
+      items: rawPs.items ?? "",
+      activeDebtsAndGoals: rawPs.activeDebtsAndGoals ?? rawPs.pending ?? ""
+    });
+    return Object.assign({}, raw, {
       meta: Object.assign(base.meta, raw.meta || {}),
       characters: Array.isArray(raw.characters) ? raw.characters : [],
       volumes: Array.isArray(raw.volumes) ? raw.volumes : [],
       chapters: Array.isArray(raw.chapters) ? raw.chapters : [],
       foreshadows: Array.isArray(raw.foreshadows) ? raw.foreshadows : [],
-      currentDraft: Object.assign(base.currentDraft, raw.currentDraft || {}),
+      currentDraft: Object.assign({}, base.currentDraft, raw.currentDraft || {}),
       accessPin: raw.accessPin ? String(raw.accessPin) : "112233",
-      baibaiBook: {
+      baibaiBook: Object.assign({}, raw.baibaiBook || {}, {
         currentAnchor: (raw.baibaiBook && raw.baibaiBook.currentAnchor) || "",
-        protagonistState: Object.assign(
-          base.baibaiBook.protagonistState,
-          (raw.baibaiBook && raw.baibaiBook.protagonistState) || {}
-        ),
+        protagonistState: mergedPs,
         volumeSummary: (raw.baibaiBook && raw.baibaiBook.volumeSummary) || "",
         unitSummary: (raw.baibaiBook && raw.baibaiBook.unitSummary) || "",
         leaves: (raw.baibaiBook && Array.isArray(raw.baibaiBook.leaves)) ? raw.baibaiBook.leaves : [],
         npcProfiles: (raw.baibaiBook && Array.isArray(raw.baibaiBook.npcProfiles)) ? raw.baibaiBook.npcProfiles : []
-      },
+      }),
       craftChecklist: Array.isArray(raw.craftChecklist) ? raw.craftChecklist : []
-    };
+    });
   }
 
   function initDefaultOpenUnits() {
@@ -1753,15 +1760,15 @@ textarea {
         </div>
         <div class="field"><label>当前章节与地点锚点</label><input type="text" data-bbfield="currentAnchor" value="${escapeHtml(bb.currentAnchor)}"></div>
         <div class="grid-2">
-          <div class="field"><label>纪年与行迹锚点</label><textarea data-psfield="timeAxis">${escapeHtml(ps.timeAxis)}</textarea></div>
-          <div class="field"><label>道途与修为（境界 / 道蕴 / 武道 / 金身）</label><textarea data-psfield="academic">${escapeHtml(ps.academic)}</textarea></div>
+          <div class="field"><label>当前行迹与伪装身份</label><textarea data-psfield="locationAndPersona">${escapeHtml(ps.locationAndPersona ?? ps.timeAxis ?? "")}</textarea></div>
+          <div class="field"><label>修为与术法（境界 / 道蕴 / 功法瓶颈）</label><textarea data-psfield="realmAndArts">${escapeHtml(ps.realmAndArts ?? ps.academic ?? "")}</textarea></div>
         </div>
-        <div class="field"><label>悬顶杀机与暗雷（外部硬压力）</label><textarea data-psfield="pressure">${escapeHtml(ps.pressure)}</textarea></div>
+        <div class="field"><label>伤势暗疾与暴露风险（外部硬压力）</label><textarea data-psfield="injuriesAndRisks">${escapeHtml(ps.injuriesAndRisks ?? ps.pressure ?? "")}</textarea></div>
         <div class="grid-2">
-          <div class="field"><label>生计与筹码（资源 / 交易 / 外财）</label><textarea data-psfield="sideHustle">${escapeHtml(ps.sideHustle)}</textarea></div>
-          <div class="field"><label>纳戒与随身法器（印信 / 秘籍 / 身体状态）</label><textarea data-psfield="items">${escapeHtml(ps.items)}</textarea></div>
+          <div class="field"><label>营生与资财（银钱 / 筹码 / 外财）</label><textarea data-psfield="livelihoodAndAssets">${escapeHtml(ps.livelihoodAndAssets ?? ps.sideHustle ?? "")}</textarea></div>
+          <div class="field"><label>纳戒与随身法器（印信 / 秘籍 / 底牌）</label><textarea data-psfield="items">${escapeHtml(ps.items ?? "")}</textarea></div>
         </div>
-        <div class="field"><label>未结因果与待办事项</label><textarea data-psfield="pending">${escapeHtml(ps.pending)}</textarea></div>
+        <div class="field"><label>破局目标与未结因果旧债</label><textarea data-psfield="activeDebtsAndGoals">${escapeHtml(ps.activeDebtsAndGoals ?? ps.pending ?? "")}</textarea></div>
       </div>
 
       <div class="acc-group">
