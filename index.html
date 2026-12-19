@@ -593,6 +593,74 @@ textarea {
   .topbar-inner { padding: 8px 10px; }
   .main { padding: 10px 10px 64px; }
 }
+
+/* ==================== v3.3 溯源透视镜 UI ==================== */
+.prov-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 10px 12px; margin-bottom: 10px;
+  border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+  background: var(--bg-soft, rgba(148,163,184,0.08));
+}
+.prov-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.prov-filter-btn {
+  padding: 4px 9px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--border, #cbd5e1); background: var(--card, #fff); color: var(--text, #1e293b);
+  transition: all .15s;
+}
+.prov-filter-btn.active {
+  background: var(--primary, #2563eb); color: #fff; border-color: var(--primary, #2563eb);
+}
+.prov-list { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; padding-right: 4px; }
+.prov-row {
+  position: relative; border-radius: 8px; padding: 10px 12px;
+  border: 1px solid var(--border, #e2e8f0); border-left-width: 5px;
+  background: var(--card, #fff); transition: box-shadow .15s, background .15s;
+}
+.prov-row[data-ptype="vault_ref"] { border-left-color: #16a34a; }
+.prov-row[data-ptype="fact_grounded"] { border-left-color: #2563eb; }
+.prov-row[data-ptype="ai_original"] { border-left-color: #94a3b8; }
+.prov-row[data-ptype="ai_risk"] { border-left-color: #eab308; background: rgba(250, 204, 21, 0.09); }
+.prov-row.is-pinned { box-shadow: inset 0 0 0 1px rgba(22,163,74,0.45); }
+.prov-row.is-rework { box-shadow: inset 0 0 0 1.5px rgba(239,68,68,0.65); background: rgba(239,68,68,0.05); }
+.prov-row-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;
+}
+.prov-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.prov-pid { font-family: ui-monospace, monospace; font-weight: 700; opacity: 0.72; }
+.prov-badge {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;
+}
+.prov-badge.vault_ref { background: rgba(22,163,74,0.14); color: #15803d; }
+.prov-badge.fact_grounded { background: rgba(37,99,235,0.14); color: #1d4ed8; }
+.prov-badge.ai_original { background: rgba(148,163,184,0.18); color: #475569; }
+.prov-badge.ai_risk { background: rgba(234,179,8,0.22); color: #a16207; }
+[data-theme="dark"] .prov-badge.vault_ref { color: #86efac; }
+[data-theme="dark"] .prov-badge.fact_grounded { color: #93c5fd; }
+[data-theme="dark"] .prov-badge.ai_original { color: #cbd5e1; }
+[data-theme="dark"] .prov-badge.ai_risk { color: #fde047; }
+.prov-len { font-size: 11px; opacity: 0.6; }
+.prov-actions { display: flex; gap: 6px; align-items: center; }
+.prov-act-btn {
+  padding: 2px 8px; font-size: 11px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border, #cbd5e1); background: transparent; color: var(--text, #334155);
+}
+.prov-act-btn.active-pin { background: #16a34a; color: #fff; border-color: #16a34a; }
+.prov-act-btn.active-rework { background: #dc2626; color: #fff; border-color: #dc2626; }
+.prov-text { font-size: 15px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.prov-ref-drawer {
+  display: none; margin-top: 8px; padding: 9px 11px; border-radius: 7px; font-size: 12.5px; line-height: 1.6;
+  background: var(--bg-soft, rgba(15,23,42,0.05)); border: 1px dashed var(--border, #94a3b8);
+}
+.prov-ref-drawer.open { display: block; }
+.prov-ref-title { font-weight: 700; margin-bottom: 4px; font-size: 12px; }
+.prov-ref-body { white-space: pre-wrap; opacity: 0.92; }
+.prov-note-input {
+  width: 100%; margin-top: 6px; padding: 5px 8px; font-size: 12px; border-radius: 6px;
+  border: 1px solid rgba(220,38,38,0.4); background: var(--card, #fff); color: var(--text, #1e293b);
+}
+.btn-lens-active { background: #0f766e !important; color: #fff !important; border-color: #0f766e !important; }
+
 </style>
 </head>
 <body>
@@ -1604,7 +1672,8 @@ textarea {
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">当前编辑章节（单章轻载模式）</h2>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnToggleProvenance">🔍 溯源透视</button>
             <button class="btn btn-primary btn-sm" id="btnCopyDraftJson">复制本章JSON</button>
             <button class="btn btn-sm" id="btnCopyDraft">复制正文</button>
             <button class="btn btn-danger btn-sm" id="btnClearDraft">清空开新章</button>
@@ -1621,10 +1690,11 @@ textarea {
           <span class="stat-chip">段落数：<strong>${st.paras}</strong> 段</span>
           <span class="stat-chip">平均段长：<strong>${st.avg}</strong> 字（原书指纹 26.7 字）</span>
         </div>
-        <div class="field">
-          <label>正文编辑区（改完点上方【复制本章JSON】直接贴给 AI 做逐行 Diff，无需下载文件）</label>
+        <div class="field" id="draftEditorWrap">
+          <label>正文编辑区（改完点上方【复制本章JSON】直接贴给 AI 做逐行 Diff，或点【🔍 溯源透视】逐段查血统/钉死好句/勾选返工）</label>
           <textarea class="draft-textarea" id="draftContent" placeholder="在此撰写或修改当前章节正文...">${escapeHtml(d.content)}</textarea>
         </div>
+        <div id="provenanceLensWrap" class="hidden"></div>
       </div>
     `;
 
@@ -1645,6 +1715,182 @@ textarea {
         <span class="stat-chip">平均段长：<strong>${s.avg}</strong> 字（原书指纹 26.7 字）</span>
       `;
       scheduleSave();
+    });
+
+    // ==================== v3.3 溯源透视镜交互逻辑 ====================
+    let provOpen = false;
+    let provFilter = "all";
+    const reworkMap = {}; // pid -> optional note
+
+    function ensurePinnedSpans() {
+      if (!data.currentDraft.pinnedSpans || typeof data.currentDraft.pinnedSpans !== "object") {
+        data.currentDraft.pinnedSpans = { hardPinned: [], softPinned: [] };
+      }
+      if (!Array.isArray(data.currentDraft.pinnedSpans.hardPinned)) {
+        data.currentDraft.pinnedSpans.hardPinned = [];
+      }
+      return data.currentDraft.pinnedSpans.hardPinned;
+    }
+
+    function buildLiveProvenanceList() {
+      const paras = (data.currentDraft.content || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
+      const stored = Array.isArray(data.currentDraft.provenance) ? data.currentDraft.provenance : [];
+      const byText = new Map();
+      stored.forEach(item => { if (item && item.text) byText.set(item.text.trim(), item); });
+      const riskRe = /(心中暗忖|心里明白|暗自思量|心中一凛|心中一动|莫名|不禁|仿佛|似乎|顿觉|然而|却不料|殊不知|正因如此|如此一来|总而言之|可见|原来如此|难怪)/;
+      return paras.map((p, idx) => {
+        const pid = "P" + String(idx + 1).padStart(3, "0");
+        const matched = (stored[idx] && stored[idx].text && stored[idx].text.trim() === p) ? stored[idx] : byText.get(p);
+        if (matched) return Object.assign({}, matched, { pid, text: p, length: p.length });
+        const reasons = [];
+        if (p.length > 36) reasons.push(`段长超36字(${p.length}字)`);
+        const mr = p.match(riskRe);
+        if (mr) reasons.push(`含心理/转折词:${mr[0]}`);
+        if (reasons.length) {
+          return { pid, text: p, length: p.length, type: "ai_risk", label: "🟡高危自创", fragId: "", refChapter: "", refText: "", factRefs: [], riskReasons: reasons };
+        }
+        return { pid, text: p, length: p.length, type: "ai_original", label: "⚪AI原创", fragId: "", refChapter: "", refText: "", factRefs: [], riskReasons: [] };
+      });
+    }
+
+    function renderProvenanceLens() {
+      const wrap = document.getElementById("provenanceLensWrap");
+      const list = buildLiveProvenanceList();
+      const hardPinned = ensurePinnedSpans();
+      const counts = { all: list.length, vault_ref: 0, fact_grounded: 0, ai_original: 0, ai_risk: 0, pinned: 0, rework: 0 };
+      list.forEach(it => {
+        counts[it.type] = (counts[it.type] || 0) + 1;
+        if (hardPinned.includes(it.text)) counts.pinned++;
+        if (Object.prototype.hasOwnProperty.call(reworkMap, it.pid)) counts.rework++;
+      });
+
+      const filtered = list.filter(it => {
+        if (provFilter === "all") return true;
+        if (provFilter === "pinned") return hardPinned.includes(it.text);
+        if (provFilter === "rework") return Object.prototype.hasOwnProperty.call(reworkMap, it.pid);
+        return it.type === provFilter;
+      });
+
+      const filterDefs = [
+        ["all", `全部 (${counts.all})`],
+        ["vault_ref", `🟢原著对标 (${counts.vault_ref})`],
+        ["fact_grounded", `🔵设定有据 (${counts.fact_grounded})`],
+        ["ai_original", `⚪AI原创 (${counts.ai_original})`],
+        ["ai_risk", `🟡高危自创 (${counts.ai_risk})`],
+        ["pinned", `🔒已钉死 (${counts.pinned})`],
+        ["rework", `🎯待返工 (${counts.rework})`]
+      ];
+
+      wrap.innerHTML = `
+        <div class="prov-toolbar">
+          <div class="prov-filters">
+            ${filterDefs.map(([k, lbl]) => `<button class="prov-filter-btn ${provFilter === k ? "active" : ""}" data-pfilter="${k}">${lbl}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnCopyReworkCmd" ${counts.rework === 0 ? "disabled" : ""}>📋 复制局部Patch返工口令 (${counts.rework})</button>
+            <button class="btn btn-sm" id="btnClearRework" ${counts.rework === 0 ? "disabled" : ""}>清空勾选</button>
+          </div>
+        </div>
+        <div class="prov-list">
+          ${filtered.map(it => {
+            const isPinned = hardPinned.includes(it.text);
+            const isRework = Object.prototype.hasOwnProperty.call(reworkMap, it.pid);
+            const hasRef = (it.type === "vault_ref" || it.type === "fact_grounded" || it.type === "ai_risk") && (it.refText || (it.riskReasons && it.riskReasons.length));
+            const badgeText = it.type === "vault_ref" && it.fragId ? `${it.label} · ${it.fragId}` : it.label;
+            let drawerHtml = "";
+            if (hasRef) {
+              const titleLine = it.type === "vault_ref"
+                ? `📖 原著真迹对标 · ${escapeHtml(it.refChapter || it.fragId)} (吻合度 ${it.matchScore || ""})`
+                : it.type === "fact_grounded"
+                ? `📌 设定/前文出处 · ${escapeHtml(it.refChapter || (it.factRefs || []).join(" / "))}`
+                : `⚠️ 高危自创预警 · ${escapeHtml((it.riskReasons || []).join("；"))}`;
+              const bodyLine = it.refText ? escapeHtml(it.refText) : "（无原著片段对标，建议重点审视是否偏长或带心理总结腔）";
+              drawerHtml = `<div class="prov-ref-drawer" id="drawer-${it.pid}"><div class="prov-ref-title">${titleLine}</div><div class="prov-ref-body">${bodyLine}</div></div>`;
+            }
+            return `
+              <div class="prov-row ${isPinned ? "is-pinned" : ""} ${isRework ? "is-rework" : ""}" data-ptype="${it.type}" data-pid="${it.pid}">
+                <div class="prov-row-head">
+                  <div class="prov-meta">
+                    <span class="prov-pid">${it.pid}</span>
+                    <span class="prov-badge ${it.type}" data-toggle-ref="${it.pid}" title="${hasRef ? "点击展开/收起原著真迹或出处对比" : "AI正常原创推进句"}">${escapeHtml(badgeText)}${hasRef ? " ▾" : ""}</span>
+                    <span class="prov-len">${it.length}字</span>
+                  </div>
+                  <div class="prov-actions">
+                    <button class="prov-act-btn ${isPinned ? "active-pin" : ""}" data-pin-pid="${it.pid}">${isPinned ? "🔒已钉死" : "🔒钉死好句"}</button>
+                    <button class="prov-act-btn ${isRework ? "active-rework" : ""}" data-rework-pid="${it.pid}">${isRework ? "🎯已勾选返工" : "🎯勾选返工"}</button>
+                  </div>
+                </div>
+                <div class="prov-text">${escapeHtml(it.text)}</div>
+                ${drawerHtml}
+                ${isRework ? `<input class="prov-note-input" data-rework-note="${it.pid}" placeholder="可选：写一句对 ${it.pid} 的返工要求（如：太AI，改短成白描动作）" value="${escapeHtml(reworkMap[it.pid] || "")}">` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      wrap.querySelectorAll("[data-pfilter]").forEach(btn => {
+        btn.addEventListener("click", () => { provFilter = btn.dataset.pfilter; renderProvenanceLens(); });
+      });
+      wrap.querySelectorAll("[data-toggle-ref]").forEach(badge => {
+        const pid = badge.dataset.toggleRef;
+        const drawer = document.getElementById("drawer-" + pid);
+        if (!drawer) return;
+        badge.addEventListener("click", () => drawer.classList.toggle("open"));
+        badge.addEventListener("mouseenter", () => { if (window.innerWidth > 900) drawer.classList.add("open"); });
+      });
+      wrap.querySelectorAll("[data-pin-pid]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const it = list.find(x => x.pid === btn.dataset.pinPid);
+          if (!it) return;
+          const hp = ensurePinnedSpans();
+          const i = hp.indexOf(it.text);
+          if (i >= 0) hp.splice(i, 1); else hp.push(it.text);
+          scheduleSave();
+          renderProvenanceLens();
+        });
+      });
+      wrap.querySelectorAll("[data-rework-pid]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.reworkPid;
+          if (Object.prototype.hasOwnProperty.call(reworkMap, pid)) delete reworkMap[pid];
+          else reworkMap[pid] = "";
+          renderProvenanceLens();
+        });
+      });
+      wrap.querySelectorAll("[data-rework-note]").forEach(inp => {
+        inp.addEventListener("input", () => { reworkMap[inp.dataset.reworkNote] = inp.value; });
+      });
+      const btnCopyCmd = document.getElementById("btnCopyReworkCmd");
+      if (btnCopyCmd) {
+        btnCopyCmd.addEventListener("click", () => {
+          const sel = list.filter(it => Object.prototype.hasOwnProperty.call(reworkMap, it.pid));
+          if (!sel.length) return;
+          const lines = sel.map(it => {
+            const note = (reworkMap[it.pid] || "").trim();
+            return `- ${it.pid}（${it.label}）：「${it.text}」${note ? " → 修改要求：" + note : " → 修改要求：按第一卷原文笔法重写去AI味"}`;
+          });
+          const cmd = `请对${data.currentDraft.num || "本章"}《${data.currentDraft.title || ""}》以下勾选段落执行局部 patch（严禁改动未勾选段落及 hardPinned 锁定句）：\n` + lines.join("\n");
+          copyTextToClipboard(cmd, `已复制 ${sel.length} 处局部 Patch 返工口令，可直接发给 AI`);
+        });
+      }
+      const btnClearRw = document.getElementById("btnClearRework");
+      if (btnClearRw) {
+        btnClearRw.addEventListener("click", () => {
+          Object.keys(reworkMap).forEach(k => delete reworkMap[k]);
+          renderProvenanceLens();
+        });
+      }
+    }
+
+    const btnToggleProv = document.getElementById("btnToggleProvenance");
+    btnToggleProv.addEventListener("click", () => {
+      provOpen = !provOpen;
+      btnToggleProv.classList.toggle("btn-lens-active", provOpen);
+      btnToggleProv.textContent = provOpen ? "✏️ 返回纯净编辑" : "🔍 溯源透视";
+      document.getElementById("draftEditorWrap").classList.toggle("hidden", provOpen);
+      document.getElementById("provenanceLensWrap").classList.toggle("hidden", !provOpen);
+      if (provOpen) renderProvenanceLens();
     });
 
     document.getElementById("btnCopyDraftJson").addEventListener("click", () => {
