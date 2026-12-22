@@ -2631,10 +2631,7 @@ textarea {
       if (!res || !res.ok) throw new Error((res && res.error) || "Drive 返回异常");
       driveConflictBlocked = false;
       driveConflictModalShown = false;
-      driveConflictBlocked = false;
-      driveConflictModalShown = false;
       driveCfg.lastSync = new Date().toLocaleString();
-      if (res.updatedAt) driveCfg.remoteUpdatedAt = res.updatedAt;
       if (res.updatedAt) driveCfg.remoteUpdatedAt = res.updatedAt;
       safeSetStorage(DRIVE_KEY, JSON.stringify(driveCfg));
       updateHeader(isAuto ? "已自动存入 Drive" : "已存入 Drive");
@@ -2726,7 +2723,10 @@ textarea {
       data = normalizeData(parsed);
       initDefaultOpenUnits();
       safeSetStorage(STORAGE_KEY, JSON.stringify(data));
+      driveConflictBlocked = false;
+      driveConflictModalShown = false;
       driveCfg.lastSync = new Date().toLocaleString();
+      if (res.updatedAt) driveCfg.remoteUpdatedAt = res.updatedAt;
       safeSetStorage(DRIVE_KEY, JSON.stringify(driveCfg));
       updateHeader("已从 Drive 拉取");
       refreshDriveUi(`拉取成功（${data.chapters.length} 章 · 当前：${data.currentDraft.num}）`);
