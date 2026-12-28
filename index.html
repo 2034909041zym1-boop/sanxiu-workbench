@@ -3349,23 +3349,65 @@ textarea {
     return lines.join("\n");
   }
 
-  const SANXIU_PAIRWISE_EXAMPLES = [
-    {
-      title: "示例 1（砍掉AI慢动作与心理说明书 → 换回《望长天》冷峻白描与反差拍桌）",
-      bad: "许元闻言眸光微闪，嘴角勾起一抹冰冷的弧度，心中暗自盘算着如何震慑这位高傲的宗主。他极慢地抬起修长的手指，拎起桌案上那只雕工精细、透着冷光的青瓷酒壶，稳稳斟满一杯浊酒，声音低沉而极具压迫感地说道：“前者是盛山边军牺牲的数量，后者则是无辜百姓的数目。”话音落定，屋里的气氛顿时凝重了三分。下一瞬，他猛地将酒壶硬生生拍在桌上，眼中满是森然冷意，将酒水洒在青石地面，冷声质问道：“宗主大人，您现在感受到他们亲人的悲痛了吗？”",
-      good: "许元闻言抬起面前的酒壶倒上一杯，慢条斯理的说道：\n“前者，是为守护盛山百姓死去盛山边军，后者，是死于妖兽之口的盛山百姓大致数目。”\n“咚！”\n许元猛地将酒壶往面前一拍，抬起酒杯洒在地上：\n“他们每一个人都有自己的家人，宗主大人，您现在感受到他们亲人的情绪了么？”"
-    },
-    {
-      title: "示例 2（砍掉长篇辩证腔与旁白科普 → 换回极简大白话冷讽）",
-      bad: "周琛见状瞳孔微缩，深吸一口气，没有看窗外的细雨，也没有看桌上逐渐变凉的茶盏，而是意味深长地轻笑一声，仿佛看透了大魏朝堂腐朽的本质。他缓缓开口解释道：“说到底，这哪是监天司不愿作为，分明是因为国库空虚、朝廷拿不出银子养人。没有银子就招不到高手，招不到高手自然就管不过来。至于国库的银子究竟流向了何处，其中的深层原因，自然是不言而喻的。”",
-      good: "周琛见状也不再沉默，笑了笑：\n“因为朝廷没钱。”\n他的笑声带着几缕若有若无的讽意。\n因为没钱，所以监天司没人，所以管不过来。\n至于为何没钱？\n呵呵。"
-    },
-    {
-      title: "示例 3（砍掉打斗花哨前摇与嘶吼 → 换回声画延迟与冷淡收束）",
-      bad: "就在这千钧一发之际，黑衣女子眼神骤然一冷，体内磅礴剑意如潮水般涌出，周身雨滴仿佛瞬间凝固。她手中长剑划出一道撕裂夜空的凌厉寒芒，硬生生将那头青筋暴突、疯狂挣扎的庞大焱灵蟒当场斩成两截，浓重的铁锈味瞬间弥漫开来。做完这一切，她缓缓收剑归鞘，面色冷若冰霜，淡淡地转头看向惊魂未定的许元开口问道：“你在做什么？”",
-      good: "无声间，一道贯穿整个山洞的斩痕便出现在了洞口的内壁之上，透过这道斩痕，外面的阴沉的雨天清晰可见。\n而洞口那原本不断挣扎的焱灵蟒也随之忽然僵住。\n冉青墨归剑入鞘，缓缓转身看向许元：\n“你在做什么？”\n随着女子清淡的声线，其身后的焱灵蟒的头颅被斜斩一分为二，悄然滑落。"
-    }
+  const SANXIU_PAIRWISE_POOL = [
+    // 打斗血战 (3)
+    { id: "PW-F1", tag: "打斗血战", title: "声画延迟与冷淡收束", bad: "黑衣女子眼神骤然一冷，磅礴剑意如潮水般涌出，一剑硬生生将青筋暴突的焱灵蟒斩成两截，铁锈味弥漫。她缓缓收剑，冷声道：“你在做什么？”", good: "无声间，一道贯穿山洞的斩痕出现在洞口内壁，外面的阴雨清晰可见。\n洞口挣扎的焱灵蟒忽然僵住。\n冉青墨归剑入鞘，转身看向许元：“你在做什么？”\n声线落下，身后蟒首斜滑落地。" },
+    { id: "PW-F2", tag: "打斗血战", title: "极简断臂战力差", bad: "话音未落，许元瞳孔骤然微缩，一股剧痛如潮水般席卷全身，他惊恐地低下头，不敢置信地看着自己鲜血喷涌的右臂断口，心中掀起了惊涛骇浪。", good: "咚。\n重物坠地的闷响自右耳传来。\n侧眸望去，许元在脚边看到了一只手。一只攥着树种的右手。\n回眸瞥向自己右臂，那里已然空空如也。" },
+    { id: "PW-F3", tag: "打斗血战", title: "稀松平常写出压迫感", bad: "许长歌周身剑意暴涨，青袍猎猎作响，长剑化作撕裂长空的璀璨流光硬生生刺出。一旁冉青墨咽了口唾沫，紧了紧剑柄，眼中满是震撼。", good: "很是稀松平常的一剑。\n见到这一剑，冉青墨握着黑剑的手不受控制地发紧发颤。\n抬手，刺出，命中。\n一切都理所当然。无法被躲开的剑。" },
+    // 权谋官场 (3)
+    { id: "PW-P1", tag: "权谋官场", title: "慢动作铺垫接突刺翻脸", bad: "许元眸光微闪，极慢地拎起酒壶斟满一杯，声音低沉极具压迫感道：“前者是边军，后者是百姓。”话音落定气氛凝重三分，他猛地拍桌质问宗主。", good: "许元抬起面前的酒壶倒上一杯，慢条斯理道：“前者是为守山死去的边军，后者是死于妖口的百姓数目。”\n“咚！”\n酒壶往面前一拍，酒水泼在地上：“他们每个人都有家人，宗主大人，您现在感受到他们亲人的情绪了么？”" },
+    { id: "PW-P2", tag: "权谋官场", title: "极简因果白描冷讽", bad: "周琛没有看雨，也没有看茶，嘴角勾起意味深长的冷笑缓缓解释道：“这哪是监天司不作为，分明是国库空虚没钱招人，背后缘由自然不言而喻。”", good: "周琛不再沉默，笑了笑：“因为朝廷没钱。”\n因为没钱，所以监天司没人，所以管不过来。\n至于为何没钱？\n呵呵。" },
+    { id: "PW-P3", tag: "权谋官场", title: "退礼敲打恩威并施", bad: "许元唇角勾起弧度，心里明白周琛肉疼极了，故意把玩半晌后嘴角含笑地将玉瓶丢回，语重心长地说道：“突破瓶颈绝非易事，你还是留着自用吧。”", good: "许元把玉瓶拿在手里转了两圈，随手扔了回去。\n周琛手忙脚乱接住，愣在原地。\n许元转身离开，只留一句：“入境瓶颈不容易过，这消元散周先生还是留着自己用吧。”" },
+    // 悬疑压迫 (3)
+    { id: "PW-S1", tag: "悬疑压迫", title: "局部视线阶梯揭秘", bad: "许元心中突然升起一股不祥预感，下意识回头一看，顿时吓得魂飞魄散、浑身冰凉——只见那尊巨大的石佛不知何时竟诡异地悄无声息站到了他身后！", good: "许元下意识回眸瞥了一眼。\n他看到了一双腿。和他站起身一般高的小腿。\n视线一点点上移，那尊石质巨佛不知何时离了莲台，悄无声息站在了他身后。" },
+    { id: "PW-S2", tag: "悬疑压迫", title: "静谧反差砸物证", bad: "月光洒在雪山上，画面美得令人窒息。然而下一瞬许元呼吸一滞，惊骇地发现他方才坐过的位置竟赫然留着一道触目惊心、深可见骨的恐怖剑痕！", good: "月光下的雪山里，黑衣女子与白虎相对而立，安静和谐。\n许元的目光却落在大白虎背后。\n那里，他方才坐过的位置，一道深可见骨的裂口赫然入目。" },
+    { id: "PW-S3", tag: "悬疑压迫", title: "反派眼神抓包不拆穿", bad: "许元锐利的目光扫过满场低眉顺眼的杂役，瞬间敏锐捕捉到角落那人眼底一闪而过的异常平静，心中暗自警觉：这绝非普通长工该有的神态！", good: "只是一瞬，他看清了那人的眼神。\n没有惊慌，只有平静，甚至带着点居高临下的打量。\n这种眼神出现在穷酸书生眼里不稀奇，出现在府里长工身上，就有意思了。" },
+    // 对话扯淡 (3)
+    { id: "PW-D1", tag: "对话扯淡", title: "正经起手接物理打断", bad: "许元嘴角微微一勾，心中飞快盘算着脱身说辞。然而下一瞬他的笑容硬生生僵在脸上，只见黑衣女子竟收起宝剑，弯腰捡起一根粗糙的木棍。", good: "许元冲她微微一笑，心里刚起好腹稿。\n笑容一僵。\n冉青墨收剑入鞘，默默弯腰，把地上那根又粗又长的木棍拎回了手里。" },
+    { id: "PW-D2", tag: "对话扯淡", title: "极简冷场父子/上下级", bad: "少年略显局促地开口汇报自己已破入八品，对面沉默片刻，中年男子声音平稳得没有半分情绪波动地应了一声，随后又补充夸奖了一句。", good: "“那个……我八品了。”\n沉寂两息，玉球微闪，沉稳的男声传过来，平得听不出喜怒：\n“嗯。”\n停了一停，对方似乎觉着太冷淡，又补了一句：\n“很不错。”" },
+    { id: "PW-D3", tag: "对话扯淡", title: "轻描淡写打断长篇铺垫", bad: "长兄无奈地看了一眼父亲，耐心细致地向弟弟解释对方十余年前的显赫来历，却接连两次被对方不耐烦地直接打断，气得他攥紧了双拳。", good: "“此人颇不简单，十余年前我在江南曾与他同游——”\n“这事我知道。”\n“十三年前天元大会上，我与他——”\n“这也知道。”\n对面叹了口气：“你能不能直接说重点？”" },
+    // 日常赶路 (3)
+    { id: "PW-R1", tag: "日常赶路", title: "茶楼舆论与暗哨冷场", bad: "书生气得满脸通红大骂宰相，同桌同伴额角渗出冷汗默契地闭嘴挪开。就在他慷慨陈词之际，角落传来冰冷威压的声音：“真当靖江城没有密侦司吗？”", good: "儒生越骂越起劲，没留意同桌几位脸色已黑，悄悄把凳子挪远了半尺。\n长呼一口气正要开下半场，角落忽然冒出个声音：\n“没功名的儒生污蔑朝廷重臣，真当靖江城没有密侦司？”" },
+    { id: "PW-R2", tag: "日常赶路", title: "吃喝过场极简一笔带过", bad: "热茶顺着干涸的喉咙滑下，五脏六腑顿时暖和了三分，连日奔波的疲惫仿佛在这一刻瞬间消散无踪，他长长舒了一口气放下粗糙的陶碗。", good: "他灌了两口热茶，抹抹嘴把碗推开。\n外头雨势没小，屋檐水滴在青石阶上，啪嗒作响。" },
+    { id: "PW-R3", tag: "日常赶路", title: "砍顿号长定语改为先动后描", bad: "她头上斜插着一根沾着湿泥、边缘磨得发亮的黄铜钗子，神色复杂地打量着面前这道风尘仆仆、满身血污的陌生身影。", good: "她伸手扶了扶发髻。那根黄铜钗子边缘早已磨亮，还沾着点湿泥。\n门外站着个满身泥水的汉子，没说话，先往门槛边退了半步。" },
+    // 情感拉扯 (3)
+    { id: "PW-E1", tag: "情感拉扯", title: "非煽情死别极简留白", bad: "老奴闻言热泪盈眶，声音哽咽颤抖地诉说着一生的忠心与愧疚，随后化作点点流光在残阳如血的余晖中悲壮消散，令人潸然泪下。", good: "“就只有这一句？”\n“染了同袍的血，老奴无颜多说。”\n鬼七摇摇头，魂戒脱手飞来。残阳似血，佝偻虚影立于山林间，最后一次朝帝京方向跪了下去。" },
+    { id: "PW-E2", tag: "情感拉扯", title: "审讯诛心不靠大刑", bad: "许元目光锐利如刀，条理清晰地一步步剖析着恩人巧合救人的阴谋，直击女俘虏内心最脆弱的防线，令她浑身剧烈颤抖、几近崩溃。", good: "“你父母刚死，他恰好路过出手相救，这是不是太巧了？”\n茶壶微微一斜，热水洒在案面。\n“好，我现在就放风出去说要处死你。你猜他会来抢人，还是连夜跑路？”" },
+    { id: "PW-E3", tag: "情感拉扯", title: "一推一拉无声温热", bad: "黑暗中窒息般的绝望如潮水涌来，她娇躯剧烈发颤。就在她即将崩溃之际，一只温暖宽厚的大手温柔握住了她冰凉的纤手，给了她无限安心。", good: "石门轰隆打开，阳光涌进暗道，蒙着眼的她却什么也看不见，只摸着石壁发抖。\n“你不会想自己摸出去吧？”\n笑声从身前传来，那人直接一把攥住了她摸墙的手腕。" }
   ];
+
+  const PW_CD_KEY = "sanxiu_pw_cooldown_v1";
+  let currentPairwisePicks = [];
+  let currentPairwiseKey = "";
+
+  function loadPwCooldown() {
+    try { const arr = JSON.parse(safeGetStorage(PW_CD_KEY) || "[]"); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+  }
+  function savePwCooldown(ids) {
+    const prev = loadPwCooldown().filter(x => !ids.includes(x));
+    const next = prev.concat(ids).slice(-10);
+    safeSetStorage(PW_CD_KEY, JSON.stringify(next));
+  }
+
+  function pickDynamicPairwise(targetTag, forceReroll) {
+    const tagMap = { "宗门修炼": "悬疑压迫" };
+    const mapped = tagMap[targetTag] || targetTag;
+    const chKey = `${(data.currentDraft && data.currentDraft.chapterNum) || ""}|${mapped}`;
+    if (!forceReroll && currentPairwisePicks.length >= 2 && currentPairwiseKey === chKey) return currentPairwisePicks;
+    const cd = loadPwCooldown();
+    const pickFrom = (arr, excludeIds) => {
+      const fresh = arr.filter(x => !excludeIds.includes(x.id) && !cd.includes(x.id));
+      const pool = fresh.length ? fresh : arr.filter(x => !excludeIds.includes(x.id));
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    };
+    const sameTag = SANXIU_PAIRWISE_POOL.filter(x => x.tag === mapped);
+    const p1 = pickFrom(sameTag.length ? sameTag : SANXIU_PAIRWISE_POOL, []);
+    const p2 = pickFrom(SANXIU_PAIRWISE_POOL.filter(x => x.tag !== (p1 ? p1.tag : "")), p1 ? [p1.id] : []);
+    const p3 = pickFrom(SANXIU_PAIRWISE_POOL.filter(x => x.tag !== (p1 ? p1.tag : "") && x.tag !== (p2 ? p2.tag : "")), [p1 && p1.id, p2 && p2.id].filter(Boolean));
+    currentPairwisePicks = [p1, p2, p3].filter(Boolean);
+    currentPairwiseKey = chKey;
+    return currentPairwisePicks;
+  }
 
   function sliceDraftByWashRange(draftText) {
     const paras = String(draftText || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
@@ -3408,12 +3450,14 @@ textarea {
     lines.push("3. 放行自然低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），严禁矫枉过正写得干瘪机械。");
     lines.push("4. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
     lines.push("");
-    lines.push("================ 核心成对示范（请严格照这 3 组的转化手法洗稿） ================");
-    SANXIU_PAIRWISE_EXAMPLES.forEach(ex => {
-      lines.push(`\n【${ex.title}】`);
+    const pwExamples = pickDynamicPairwise(targetTag, false);
+    lines.push("================ 本次动态轮换示范（18组池中按戏型抽3组 · 只学白描节奏，严禁机械照搬特定句式或拟声词！） ================");
+    pwExamples.forEach((ex, i) => {
+      lines.push(`\n【示例 ${i + 1} · ${ex.tag} · ${ex.title}】`);
       lines.push(`输入（平庸 AI 稿）：\n${ex.bad}`);
       lines.push(`输出（真原著行文）：\n${ex.good}`);
     });
+    savePwCooldown(pwExamples.map(x => x.id));
     lines.push("");
     lines.push(`【本场戏型：${targetTag} · 硬规矩】`);
     (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
@@ -4191,8 +4235,11 @@ textarea {
     });
     document.getElementById("btnDraftReroll").addEventListener("click", () => {
       pickBenchmarkSamples(true);
+      const det = detectDraftScene();
+      const tTag = uiState.washScene === "auto" ? det.primary : uiState.washScene;
+      const pw = pickDynamicPairwise(tTag, true);
       updateDraftSampleStrip();
-      showToast("已从整本书库重新捞取一批未重复样本");
+      showToast(`已从全书与18组示范池重新抽样（示范：${pw.map(x => x.title).join(" / ")}）`);
     });
 
     if (uiState.provOpen) renderProvenanceLens();
@@ -4481,12 +4528,18 @@ textarea {
     });
     document.getElementById("btnWashReroll").addEventListener("click", () => {
       pickBenchmarkSamples(true);
+      const det = detectDraftScene();
+      const tTag = uiState.washScene === "auto" ? det.primary : uiState.washScene;
+      const pw = pickDynamicPairwise(tTag, true);
       renderWash(root);
-      showToast("已重新捞取一批样本");
+      showToast(`已重新抽样（示范：${pw.map(x => x.title).join(" / ")}）`);
     });
     document.getElementById("btnWashResetCd").addEventListener("click", async () => {
       benchmarkCooldown = { wct: [], vol1: [] };
       await idbSet(IDB_BENCHMARK_COOLDOWN_KEY, benchmarkCooldown);
+      safeSetStorage(PW_CD_KEY, "[]");
+      currentPairwisePicks = [];
+      currentPairwiseKey = "";
       renderWash(root);
       showToast("已重置防重冷却记录");
     });
