@@ -2960,8 +2960,8 @@ textarea {
   const ENGINE_RECAP_RE = /(看来.{1,18}比.{1,18}还要|显然.{1,12}已经|可见唯有)/g;
   const ENGINE_STAGE_RE = /(眸光微闪|似笑非笑地道|意味深长地道|声音发干|扣住.{1,4}小臂|攥紧.{1,4}袖子)/g;
   const ENGINE_SOFT_SMELL_RE = /(浑水|漩涡|棋盘|棋子|暴风雨|暗流涌动|空气仿佛|某种意义上|这意味着|不得不说|换句话说|原来如此|言下之意|弦外之音|嘴角勾起)/g;
-  const CHEN_FORBID_RE = /(双手|两只手|两手|双臂|左手|左臂|双掌|左右手|双手抱拳)/;
-  const CHEN_EXEMPT_RE = /(断了?左[臂手]|没了?左[臂手]|失去左[臂手]|左[臂手](?:已|早|被|齐根|残|断|没|废|空|截|失)|只剩右[臂手]|仅余右[臂手]|仅剩右[臂手]|断臂|独臂|单臂|空荡荡的?[^，。！？\n]{0,3}袖|左袖空)/;
+  // 正向匹配“实际使用双手/左手施力”的动作（不再黑名单拦截“左臂”名词本身，避免误伤“左臂断了/左臂旧伤”等正常描写）
+  const CHEN_ACTION_BREACH_RE = /(?:双手|两只手|两手|双臂|双掌|左右手|(?:抬起|伸出|举起|挥动|展开)左[手臂]|左[手臂](?:一?把|一|猛地|顺手|反手)?[握抓提拔劈砍挡按拍推扶撑接扣挥举抬扯拽掏摸掐捏端捧抱夹])/;
 
   function calcDraftTelemetry(text) {
     const clean = (text || "").replace(/\s/g, "");
@@ -3007,8 +3007,8 @@ textarea {
       ];
       if (mHits.length) aiHits.push(`${pid}「${[...new Set(mHits)].join("/")}」`);
 
-      if (p.includes("陈松璋") && CHEN_FORBID_RE.test(p) && !CHEN_EXEMPT_RE.test(p)) {
-        physicalHits.push(`${pid}（陈松璋已断左臂）`);
+      if (p.includes("陈松璋") && CHEN_ACTION_BREACH_RE.test(p)) {
+        physicalHits.push(`${pid}（疑似陈松璋断臂动作，请核对主语）`);
       }
 
       sealedKws.forEach(({ kw, fsId }) => {
@@ -3426,9 +3426,9 @@ textarea {
           hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], level: rule.level, cat: rule.cat, tip: rule.tip });
         }
       });
-      if (p.includes("陈松璋") && CHEN_FORBID_RE.test(p) && !CHEN_EXEMPT_RE.test(p)) {
-        const m = p.match(CHEN_FORBID_RE);
-        if (m) hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], level: "red", cat: "生理穿帮", tip: "陈松璋已断左臂、仅余右臂，严禁写左手/双手/双臂！" });
+      if (p.includes("陈松璋") && CHEN_ACTION_BREACH_RE.test(p)) {
+        const m = p.match(CHEN_ACTION_BREACH_RE);
+        if (m) hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], level: "warn", cat: "疑似断臂动作", tip: "检测到双手或左手施力动作：若主语是陈松璋请改单右手（若主语是他人可忽略）" });
       }
       sealedKws.forEach(({ kw, fsId }) => {
         const pos = p.indexOf(kw);
