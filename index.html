@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>《散修生存指南》· 仙朝写作工作台 v4.0</title>
+<title>《散修生存指南》· 仙朝写作工作台 v4.5</title>
 <style>
 :root {
   --bg: #F6F3EC;
@@ -913,6 +913,169 @@ textarea {
   margin-bottom: 10px;
 }
 
+/* ==================== v4.5 对标洗稿条 & AI味雷达 ==================== */
+.wash-bar {
+  margin-bottom: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wash-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.wash-bar select {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.wash-sample-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.wash-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.wash-pill:hover { border-color: var(--primary); }
+.wash-pill.wct { background: var(--gold-soft); color: var(--gold); }
+.wash-pill.vol1 { background: var(--jade-soft); color: var(--jade); }
+
+.btn-radar-active { background: var(--warn) !important; color: #1a1a1a !important; border-color: var(--warn) !important; }
+.radar-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+.radar-para {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 8px;
+}
+.radar-para.has-red { border-left: 4px solid var(--accent); }
+.radar-para.has-warn { border-left: 4px solid var(--warn); }
+.radar-para-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.radar-para-body {
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+.radar-mark-red {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.radar-mark-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-bottom: 2px solid var(--warn);
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.radar-hints {
+  margin-top: 7px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.bm-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.bm-pick-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: var(--bg);
+}
+.bm-preview-box {
+  margin-top: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.bm-swap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.bm-swap-table th, .bm-swap-table td {
+  border: 1px solid var(--border);
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.bm-swap-table th { background: var(--surface-alt); color: var(--text); font-weight: 600; }
+.bm-search-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.bm-search-item:last-child { border-bottom: none; }
+
 @media (max-width: 560px) {
   .hide-xs { display: none; }
   .topbar-inner { padding: 8px 10px; }
@@ -952,6 +1115,7 @@ textarea {
     <button class="tab-btn" data-tab="foreshadows">5. 伏笔与错题</button>
     <button class="tab-btn" data-tab="draft">6. 当前正文</button>
     <button class="tab-btn" data-tab="baibai">7. 柏宝书</button>
+    <button class="tab-btn" data-tab="wash">8. 对标洗稿</button>
   </div>
 </nav>
 
@@ -970,6 +1134,8 @@ textarea {
 </main>
 
 <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+<input type="file" id="bmJsonInput" accept=".json,application/json" class="hidden">
+<input type="file" id="bmTxtInput" accept=".txt,text/plain" multiple class="hidden">
 
 <!-- PIN Unlock Overlay -->
 <div class="overlay hidden" id="pinOverlay">
@@ -1141,6 +1307,8 @@ textarea {
   const IDB_STORE = "kv";
   const IDB_ARCHIVE_KEY = "archive";
   const IDB_SNAPS_KEY = "snapshots";
+  const IDB_BENCHMARK_KEY = "benchmark_library_v1";
+  const IDB_BENCHMARK_COOLDOWN_KEY = "benchmark_cooldown_v1";
 
   // ==================== IndexedDB Persistence Layer ====================
   function openIdb() {
@@ -1260,6 +1428,10 @@ textarea {
   let dirtyLocal = false;
   let dirtyDrive = false;
   let storageBackend = "IndexedDB";
+  let benchmarkLib = null;
+  let benchmarkCooldown = { wct: [], vol1: [] };
+  let currentWashPicks = [];
+  let vol1PoolCache = { sig: "", items: [] };
 
   // Persistent UI view states across tab switches
   const uiState = {
@@ -1283,6 +1455,17 @@ textarea {
     provOpen: false,
     provFilter: "all",
     provEditingPid: null,
+    radarOpen: false,
+    radarOnlyFlagged: false,
+    radarEditingIdx: -1,
+    washScene: "auto",
+    washSource: "dual",
+    washFullChapter: false,
+    washQuery: "",
+    washSearchBook: "all",
+    washSearchTag: "all",
+    washPreviewKey: "",
+    washLensOpen: false,
     telemetryOpen: false,
     immersionOpen: false,
     leafQuery: "",
@@ -1518,6 +1701,7 @@ textarea {
     else if (activeTab === "foreshadows") renderForeshadows(root);
     else if (activeTab === "draft") renderDraft(root);
     else if (activeTab === "baibai") renderBaibai(root);
+    else if (activeTab === "wash") renderWash(root);
   }
 
   // ==================== 1. Meta & Active Chessboard Tab ====================
@@ -2853,11 +3037,548 @@ textarea {
     return hardPinned.some(h => h === text || (typeof h === "string" && h.includes("\n") && h.split(/\n+/).some(line => line.trim() === text)));
   }
 
+  // ==================== v4.5 Dual-Source Benchmark Washer & AI Radar Engine ====================
+  const BM_SCENE_RULES = {
+    "打斗血战": ["剑气", "剑光", "拔剑", "刀锋", "长刀", "斩落", "鲜血", "血雾", "罡气", "轰鸣", "倒飞", "虎口", "搏杀", "杀意", "箭雨", "长枪", "瞬杀", "重伤", "伤口", "断臂", "一剑", "交锋", "真气", "灵力", "崩碎", "血泊", "血战", "死士", "冷箭"],
+    "权谋官场": ["朝廷", "宰相", "相国", "世家", "宗门", "监天司", "密侦司", "官道", "衙门", "知府", "知县", "侯府", "皇帝", "圣人", "筹码", "利益", "交易", "条件", "试探", "暗桩", "情报", "奏折", "朝堂", "权贵", "算计", "局势", "封锁", "司礼监", "密函", "钦差"],
+    "对话扯淡": ["呵呵", "笑道", "咧嘴", "摊开手", "翻白眼", "吐了口", "懒洋洋", "调侃", "吐槽", "他妈", "老头子", "小厮", "掌柜", "茶楼", "酒楼", "客栈", "银子", "灵石", "买卖", "讨价还价", "没好气", "无语", "捡漏"],
+    "悬疑压迫": ["诡异", "寒意", "寂静", "死寂", "尸体", "悄无声息", "威压", "黑雾", "暗处", "阴冷", "尾椎", "窥视", "暗道", "密室", "异样", "僵住", "毛骨悚然", "阵法", "渗血", "黑影", "潜伏", "屏息", "化神"],
+    "日常赶路": ["雨夜", "细雨", "大雪", "寒风", "官道", "马车", "驿站", "渡口", "乌篷船", "茶棚", "街巷", "市井", "集市", "客栈", "酒肆", "夜色", "残阳", "山道", "密林", "冷雨", "荒亭"],
+    "宗门修炼": ["修炼", "突破", "经络", "丹田", "源炁", "丹药", "功法", "秘法", "筑基", "元婴", "化神", "剑意", "道蕴", "闭关", "师尊", "弟子", "长老", "演武", "灵草", "瓶颈", "玉衡宗", "青羊宫"],
+    "情感拉扯": ["沉默", "对视", "审讯", "轻笑", "眼眸", "手腕", "垂首", "宿命", "死别", "残阳", "跪拜", "老奴", "颤抖", "哽咽", "温热", "退场", "留白", "孤身"]
+  };
+  const BM_SCENE_LIST = Object.keys(BM_SCENE_RULES);
+
+  const DEFAULT_BENCHMARK_STYLE_KIT = {
+    hardRules: [
+      "【素净白描·禁顿号长定语】严禁“沾着湿泥、边缘磨得发亮的黄铜钗子”式顿号叠定语；拆成“先写动作 + 独立短白描”。急迫打斗瞬间禁超 8 字前置定语。",
+      "【禁 AI 分数词与拧巴微副词】严禁“暖了半分 / 挺直了三分 / 重了三分 / 沉了三分”；严禁“极轻地 / 极慢地 / 一丝 / 一抹 / 硬生生 / 宛如 / 仿佛”；同向修饰二选一。",
+      "【禁辩证腔与否定排比】严禁“不是……而是……”、“没有看A，也没有看B，落在C”、“这哪是X，分明是Y”；删前两个否定，直写目标。",
+      "【禁旁白点题与心理直白词】严禁“心中一惊 / 心里明白 / 意思再明白不过 / 不禁感叹 / 账得算明白”；改用微动作、视线移动、生理反应与台词推演。",
+      "【禁写诗式连续碎换行】均段 22–28 字，40 字以上长段保持 16%–26%；连续非对话极短段（≤10字）不超过 3 段，普通动作合段写。",
+      "【放行白名单·不矫枉过正】自然叙事词如“冷哼一声”“淡淡道”“挑了挑眉”“笑了笑”允许低频自然使用；严禁“铁锈味”（改用血气/血腥气）。"
+    ],
+    swapDict: [
+      { cat: "顿号长定语", bad: "一根沾着湿泥、边缘磨得发亮的黄铜钗子", good: "她扶了扶发髻。那根黄铜钗子边缘磨亮了，还沾着点湿泥", tip: "先写动作，再用独立短白描" },
+      { cat: "急迫前置定语", bad: "方才还说要攒钱打银长命锁的小妇人猛地扑了过来", good: "小妇人扑了过来", tip: "生死打斗瞬间禁超 8 字前置定语" },
+      { cat: "AI分数词", bad: "屋里气氛暖了半分 / 脊背挺直了三分 / 伤又重了三分", good: "屋里没那么冷了 / 他直起腰 / 丹田的伤又重了些", tip: "禁用半分/三分/七分等量词腔" },
+      { cat: "拧巴微副词", bad: "极轻地叹了口气 / 极慢地放慢语速 / 微微一顿 / 一丝 / 一抹", good: "轻叹一声 / 放缓语速 / 停住手 / 删掉一丝一抹直写名词", tip: "删拧巴修饰，同向修饰二选一" },
+      { cat: "否定排比", bad: "没有看桌上的银票，也没有看刀斧手，目光落在茶碗上", good: "他的目光落在茶碗上", tip: "删前两个否定，直写落点" },
+      { cat: "辩证腔/职场话", bad: "这哪是雪中送炭，分明是把人当一次性耗材买断", good: "这是拿钱买命呢", tip: "用大白话短句，禁现代职场黑话" },
+      { cat: "AI酷哥套词", bad: "眼皮没抬 / 嘴角勾起一抹弧度 / 瞳孔微缩 / 没温度的眼睛 / 半拍都没乱", good: "手下没停 / 视线斜过去 / 停住半息 / 盯着对方看了两息", tip: "改用真实物理停顿与视线移动" },
+      { cat: "心理直白词", bad: "心中一惊 / 心里十分震惊 / 心中暗忖 / 意思再明白不过", good: "手停在半空 / 喉结动了动 / 指节发白 / 茶盏磕在桌沿上", tip: "用生理反应和动作替代心理说明书" },
+      { cat: "陈旧比喻", bad: "弯得像一张拉满的弓 / 宛如实质 / 如潮水般涌来 / 仿佛凝固", good: "佝着腰小跑 / 压得人喘不过气 / 屋里霎时安静下来", tip: "精准白描动词胜过“像/仿佛/宛如”" },
+      { cat: "打斗油腻词", bad: "硬生生接下 / 青筋暴突 / 肌肉坟起 / 撕心裂肺地嘶吼", good: "虎口崩裂 / 退了半步 / 嗓子哑了 / 咬牙顶住", tip: "重伤先写结果、声响与冷峻触感" },
+      { cat: "说教假金句", bad: "账得算明白，平安比金子贵，他绝不是因为怕死才退", good: "他退了一步，手按在刀柄上", tip: "动作和台词落定即收笔，不补情绪尾巴" },
+      { cat: "过场慢镜头", bad: "热茶顺着喉咙滑下去，五脏六腑顿时暖和起来", good: "他灌了口茶，放下碗", tip: "吃喝过场一笔带过，不写美食番特写" },
+      { cat: "词域与禁词", bad: "浓重的铁锈味 / 机械短促腔“要是丢了，麻烦。”", good: "浓重的血气 / “这东西要是丢了，大伙儿都得掉脑袋。”", tip: "永久禁铁锈味；古人对话贴身份与生死" },
+      { cat: "冒号对话堆砌", bad: "他沉声道：“……” / 她冷笑道：“……”（全章十几处）", good: "直接裸对话，或先写动作换行接台词，行内 `：“` 控制 ≤6 次", tip: "让动作和裸对话撑起对话呼吸" }
+    ],
+    lensCards: [
+      { id: "卡A", tag: "悬疑压迫", name: "未知压迫 / 悬疑惊悚", seq: "1.不起眼小动作触发 → 2.先写局部诡异事实（绝不写吓坏了） → 3.两三短拍拉近揭示全貌 → 4.静态画面反差冷峻留白" },
+      { id: "卡B", tag: "权谋官场", name: "权谋谈判 / 账目立威", seq: "1.慢动作伪松弛（倒茶/理袖） → 2.视线扫场替代旁白 → 3.大白话/精确数字拆死穴 → 4.脆响或客气敬称突然翻脸" },
+      { id: "卡C", tag: "打斗血战", name: "高阶战斗 / 降维瞬杀", seq: "1.跳过花哨前摇直写斩痕/声响 → 2.声画延迟与痛感延迟 → 3.冷硬视觉/触觉违和细节 → 4.一句轻描淡写冷淡收束" },
+      { id: "卡D", tag: "对话扯淡", name: "冷幽默 / 错位吐槽", seq: "1.一方正经耍帅或端架子 → 2.另一方直球逻辑/物理打断 → 3.短促静默留白 → 4.8–15字跳跃吐槽收尾不复述" },
+      { id: "卡E", tag: "情感拉扯", name: "宿命悲壮 / 糖里带刀", seq: "1.极简温情或卑微微物证 → 2.冷硬道具/伤势突发打断 → 3.非煽情平时口吻交代 → 4.克制画面收尾把余韵留给读者" },
+      { id: "卡F", tag: "日常赶路", name: "市井打探 / 赶路渗透", seq: "1.烟火喧闹或冷雨赶路起手 → 2.借路人酒话/活物实演带出局势 → 3.同行者一捧一逗拆解风险 → 4.自然切入下一站钩子" }
+    ]
+  };
+
+  function ensureBenchmarkStyleKit() {
+    if (!data.benchmarkStyleKit || typeof data.benchmarkStyleKit !== "object") {
+      data.benchmarkStyleKit = JSON.parse(JSON.stringify(DEFAULT_BENCHMARK_STYLE_KIT));
+    }
+    const kit = data.benchmarkStyleKit;
+    if (!Array.isArray(kit.hardRules) || !kit.hardRules.length) kit.hardRules = DEFAULT_BENCHMARK_STYLE_KIT.hardRules.slice();
+    if (!Array.isArray(kit.swapDict) || !kit.swapDict.length) kit.swapDict = JSON.parse(JSON.stringify(DEFAULT_BENCHMARK_STYLE_KIT.swapDict));
+    if (!Array.isArray(kit.lensCards) || !kit.lensCards.length) kit.lensCards = JSON.parse(JSON.stringify(DEFAULT_BENCHMARK_STYLE_KIT.lensCards));
+    return kit;
+  }
+
+  function tagTextByScenes(title, body) {
+    const scores = {};
+    const t = String(title || "");
+    const b = String(body || "");
+    BM_SCENE_LIST.forEach(tag => {
+      let sc = 0;
+      BM_SCENE_RULES[tag].forEach(kw => {
+        if (b.includes(kw)) {
+          const cnt = b.split(kw).length - 1;
+          sc += Math.min(cnt, 4) + (t.includes(kw) ? 2 : 0);
+        }
+      });
+      scores[tag] = sc;
+    });
+    const paras = b.split(/\n+/).filter(Boolean);
+    const dlgCnt = paras.filter(p => /[“"]/.test(p)).length;
+    if (paras.length && dlgCnt / paras.length >= 0.42) scores["对话扯淡"] += 6;
+    const ranked = BM_SCENE_LIST.slice().sort((a, c) => scores[c] - scores[a]);
+    const tags = ranked.filter(k => scores[k] >= 4).slice(0, 3);
+    if (!tags.length) tags.push(ranked[0]);
+    const hitKws = [];
+    for (const tag of tags) {
+      for (const kw of BM_SCENE_RULES[tag]) {
+        if (b.includes(kw) && !hitKws.includes(kw)) {
+          hitKws.push(kw);
+          if (hitKws.length >= 6) break;
+        }
+      }
+      if (hitKws.length >= 6) break;
+    }
+    return { tags, kw: hitKws, scores };
+  }
+
+  function computeQuickMetrics(body) {
+    const paras = String(body || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
+    const wc = String(body || "").replace(/\s+/g, "").length;
+    const avg = paras.length ? Number((wc / paras.length).toFixed(1)) : 0;
+    let dlg = 0, bare = 0, l40 = 0;
+    paras.forEach(p => {
+      if (p.length >= 40) l40++;
+      if (/[“"]/.test(p)) {
+        dlg++;
+        if (p.startsWith("“") && p.endsWith("”") && (p.match(/“/g) || []).length === 1) bare++;
+      }
+    });
+    return { wc, avg, bare: dlg ? Math.round(bare / dlg * 100) : 0, l40: paras.length ? Math.round(l40 / paras.length * 100) : 0 };
+  }
+
+  function getVol1Pool() {
+    const sig = `${data.chapters.length}:${data.chapters[0] ? data.chapters[0].wordCount : 0}`;
+    if (vol1PoolCache.sig === sig && vol1PoolCache.items.length) return vol1PoolCache.items;
+    const items = [];
+    (data.chapters || []).forEach(ch => {
+      const n = parseChNum(ch.num || ch.id);
+      if (!n || n > 159) return;
+      const body = String(ch.content || "").trim();
+      if (body.length < 400) return;
+      const tagged = tagTextByScenes(ch.title || "", body);
+      const m = computeQuickMetrics(body);
+      items.push({
+        source: "vol1",
+        bookName: "散修生存指南·第一卷",
+        key: `vol1-${n}`,
+        n,
+        t: ch.title || "",
+        tags: tagged.tags,
+        kw: tagged.kw,
+        wc: m.wc,
+        m,
+        c: body
+      });
+    });
+    vol1PoolCache = { sig, items };
+    return items;
+  }
+
+  function getWctPool() {
+    if (!benchmarkLib || !Array.isArray(benchmarkLib.chapters)) return [];
+    const bName = benchmarkLib.bookName || "望长天";
+    return benchmarkLib.chapters.map(ch => ({
+      source: "wct",
+      bookName: bName,
+      key: `wct-${ch.n}`,
+      n: ch.n,
+      t: ch.t || "",
+      tags: Array.isArray(ch.tags) && ch.tags.length ? ch.tags : ["权谋官场"],
+      kw: Array.isArray(ch.kw) ? ch.kw : [],
+      wc: ch.wc || (ch.c ? ch.c.length : 0),
+      m: ch.m || { avg: 24, bare: 70, l40: 18, ai: 0 },
+      c: ch.c || ""
+    }));
+  }
+
+  function detectDraftScene() {
+    const d = data.currentDraft || {};
+    const probe = `${d.title || ""}\n${d.notes || ""}\n${String(d.content || "").slice(0, 800)}`;
+    if (!probe.trim()) return { primary: "权谋官场", secondary: "打斗血战", kws: [] };
+    const res = tagTextByScenes(d.title || "", probe);
+    return { primary: res.tags[0] || "权谋官场", secondary: res.tags[1] || "", kws: res.kw || [] };
+  }
+
+  function scoreCandidate(item, targetTag, draftKws, cooldownList, extraQuery) {
+    let sc = 0;
+    if (item.tags[0] === targetTag) sc += 18;
+    else if (item.tags.includes(targetTag)) sc += 11;
+    draftKws.forEach(kw => {
+      if (item.kw.includes(kw)) sc += 4;
+      else if (item.c && item.c.includes(kw)) sc += 2;
+    });
+    if (extraQuery) {
+      const q = extraQuery.trim();
+      if (q && (item.t.includes(q) || item.kw.some(k => k.includes(q)) || item.c.includes(q))) sc += 20;
+    }
+    if (item.wc >= 1800 && item.wc <= 4200) sc += 5;
+    if (item.m && item.m.ai === 0) sc += 4;
+    if (item.m && item.m.l40 >= 14 && item.m.l40 <= 30) sc += 3;
+    if (cooldownList.includes(item.n)) sc -= 35;
+    return sc;
+  }
+
+  function pickOneFromPool(pool, targetTag, draftKws, cooldownList, excludeNums, extraQuery, randomize) {
+    const cands = pool.filter(x => !excludeNums.includes(x.n));
+    if (!cands.length) return null;
+    const scored = cands.map(item => ({
+      item,
+      sc: scoreCandidate(item, targetTag, draftKws, cooldownList, extraQuery) + (randomize ? Math.random() * 6 : 0)
+    }));
+    scored.sort((a, b) => b.sc - a.sc);
+    const topK = scored.slice(0, randomize ? Math.min(10, scored.length) : 1);
+    return topK[Math.floor(Math.random() * topK.length)].item;
+  }
+
+  function pickBenchmarkSamples(randomize) {
+    const det = detectDraftScene();
+    const targetTag = uiState.washScene === "auto" ? det.primary : uiState.washScene;
+    const wctPool = getWctPool();
+    const vol1Pool = getVol1Pool();
+    const cdWct = Array.isArray(benchmarkCooldown.wct) ? benchmarkCooldown.wct : [];
+    const cdVol1 = Array.isArray(benchmarkCooldown.vol1) ? benchmarkCooldown.vol1 : [];
+    const picks = [];
+
+    if (uiState.washSource === "wct" && wctPool.length >= 2) {
+      const p1 = pickOneFromPool(wctPool, targetTag, det.kws, cdWct, [], "", randomize);
+      if (p1) picks.push(p1);
+      const otherHalf = wctPool.filter(x => p1 ? Math.abs(x.n - p1.n) > 120 : true);
+      const p2 = pickOneFromPool(otherHalf.length ? otherHalf : wctPool, det.secondary || targetTag, det.kws, cdWct, p1 ? [p1.n] : [], "", randomize);
+      if (p2) picks.push(p2);
+    } else if (uiState.washSource === "vol1" || !wctPool.length) {
+      const p1 = pickOneFromPool(vol1Pool, targetTag, det.kws, cdVol1, [], "", randomize);
+      if (p1) picks.push(p1);
+      const otherZone = vol1Pool.filter(x => p1 ? Math.abs(x.n - p1.n) > 35 : true);
+      const p2 = pickOneFromPool(otherZone.length ? otherZone : vol1Pool, det.secondary || targetTag, det.kws, cdVol1, p1 ? [p1.n] : [], "", randomize);
+      if (p2) picks.push(p2);
+    } else {
+      // dual mix: 1 from 望长天 + 1 from 散修第一卷
+      const p1 = pickOneFromPool(wctPool, targetTag, det.kws, cdWct, [], "", randomize);
+      if (p1) picks.push(p1);
+      const p2 = pickOneFromPool(vol1Pool, targetTag, det.kws, cdVol1, [], "", randomize);
+      if (p2) picks.push(p2);
+    }
+    currentWashPicks = picks;
+    return picks;
+  }
+
+  function ensureWashPicks() {
+    if (!currentWashPicks || !currentWashPicks.length) {
+      return pickBenchmarkSamples(false);
+    }
+    return currentWashPicks;
+  }
+
+  async function recordWashCooldown(picks) {
+    if (!Array.isArray(picks) || !picks.length) return;
+    if (!benchmarkCooldown || typeof benchmarkCooldown !== "object") benchmarkCooldown = { wct: [], vol1: [] };
+    picks.forEach(p => {
+      const arr = p.source === "wct" ? benchmarkCooldown.wct : benchmarkCooldown.vol1;
+      const idx = arr.indexOf(p.n);
+      if (idx >= 0) arr.splice(idx, 1);
+      arr.push(p.n);
+      if (arr.length > 24) arr.splice(0, arr.length - 24);
+    });
+    await idbSet(IDB_BENCHMARK_COOLDOWN_KEY, benchmarkCooldown);
+  }
+
+  function trimSampleExcerpt(body, maxChars) {
+    const clean = String(body || "").trim();
+    if (uiState.washFullChapter || clean.length <= maxChars) return clean;
+    const paras = clean.split(/\n+/).map(p => p.trim()).filter(Boolean);
+    const out = [];
+    let acc = 0;
+    for (const p of paras) {
+      if (acc + p.length > maxChars && acc > maxChars * 0.65) break;
+      out.push(p);
+      acc += p.length;
+    }
+    return out.join("\n\n");
+  }
+
+  function buildDraftPackForWindowA() {
+    const d = data.currentDraft || {};
+    const curN = parseChNum(d.num) || (data.chapters.filter(c => isChapterWritten(c)).length + 1);
+    const prevChs = (data.chapters || [])
+      .filter(c => {
+        const n = parseChNum(c.num || c.id);
+        return n && n < curN && isChapterWritten(c);
+      })
+      .sort((a, b) => (parseChNum(b.num || b.id) || 0) - (parseChNum(a.num || a.id) || 0))
+      .slice(0, 2)
+      .reverse();
+
+    const chObj = (data.chapters || []).find(c => parseChNum(c.num || c.id) === curN);
+    const bone = (d.notes || (chObj && (chObj.outline || chObj.summary)) || "").trim();
+    const ps = (data.baibaiBook && data.baibaiBook.protagonistState) || {};
+    const probeText = `${d.title || ""} ${bone}`;
+    const activeChars = (data.characters || []).filter(c => c.name && (c.name === "梁邑" || probeText.includes(c.name))).slice(0, 8);
+    const hardFacts = ((data.baibaiBook && data.baibaiBook.hardFacts) || []).slice(0, 12);
+
+    const lines = [];
+    lines.push(`【窗口 A 任务：写第 ${curN} 章《${d.title || (chObj && chObj.title) || "待定"}》剧情粗稿】`);
+    lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 用对标书专门洗词）。");
+    lines.push("");
+    lines.push("【本章骨纲 / 备忘】");
+    lines.push(bone || "（请先在工作台填写本章细纲/备忘）");
+    lines.push("");
+    lines.push("【主角当前状态】");
+    if (ps.locationAndPersona) lines.push(`- 位置与身份：${ps.locationAndPersona}`);
+    if (ps.realmAndArts) lines.push(`- 境界与手段：${ps.realmAndArts}`);
+    if (ps.injuriesAndRisks) lines.push(`- 伤势与隐患：${ps.injuriesAndRisks}`);
+    if (ps.items) lines.push(`- 随身物件：${ps.items}`);
+    if (ps.activeDebtsAndGoals) lines.push(`- 当前目标：${ps.activeDebtsAndGoals}`);
+    if (activeChars.length) {
+      lines.push("");
+      lines.push("【本章出场人物速览】");
+      activeChars.forEach(c => {
+        lines.push(`- ${c.name}（${c.role || ""}）：${(c.surfaceTag || "").slice(0, 120)}`);
+      });
+    }
+    if (hardFacts.length) {
+      lines.push("");
+      lines.push("【不可违背的硬事实】");
+      hardFacts.forEach(hf => lines.push(`- ${typeof hf === "string" ? hf : (hf.fact || hf.text || JSON.stringify(hf))}`));
+    }
+    if (prevChs.length) {
+      lines.push("");
+      lines.push("================ 紧邻前两章正文（请无缝承接时间线与状态） ================");
+      prevChs.forEach(pc => {
+        lines.push(`\n--- ${pc.num || ""} ${pc.title || ""} ---\n${String(pc.content || "").trim()}`);
+      });
+    }
+    lines.push("\n================ 请现在开始直接输出本章纯净正文 ================");
+    return lines.join("\n");
+  }
+
+  function buildStyleWashPackForWindowB() {
+    const d = data.currentDraft || {};
+    const draftText = String(d.content || "").trim();
+    if (!draftText) return { ok: false, msg: "当前正文编辑区为空，请先把粗稿粘贴进【6. 当前正文】再复制洗稿包！" };
+
+    const kit = ensureBenchmarkStyleKit();
+    const picks = ensureWashPicks();
+    const det = detectDraftScene();
+    const targetTag = uiState.washScene === "auto" ? det.primary : uiState.washScene;
+    const matchedLens = (kit.lensCards || []).find(l => l.tag === targetTag) || (kit.lensCards && kit.lensCards[0]);
+
+    const lines = [];
+    lines.push("【窗口 B 任务：纯粹的“对标书遣词造句洗稿”】");
+    lines.push("请把最下面的【待洗粗稿】，逐段改写成【对标原文样本】的用词习惯、句子长短和对话呼吸。");
+    lines.push("铁律：");
+    lines.push("1. 严禁增删剧情事件、严禁改动人物身份/伤势/道具/信息差和因果顺序，只换“怎么说、怎么写”。");
+    lines.push("2. 凡是【对标原文】语系里绝不会出现的 AI 套词、顿号长定语、分数词（半分/三分）、否定排比、心理说明书，全部按下方换血表替换。");
+    lines.push("3. 放行自然低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），严禁矫枉过正写得干瘪机械。");
+    lines.push("4. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
+    lines.push("");
+    lines.push(`【本场戏型：${targetTag} · 硬规矩】`);
+    (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
+    if (matchedLens) {
+      lines.push(`- 对标镜头推进参考（${matchedLens.id} ${matchedLens.name}）：${matchedLens.seq}`);
+    }
+    lines.push("");
+    lines.push("【AI 死词 → 对标活词 换血对照表】");
+    (kit.swapDict || []).forEach(row => {
+      lines.push(`- ❌ ${row.bad}  →  ✅ ${row.good}（${row.tip || row.cat}）`);
+    });
+    lines.push("");
+    lines.push("================ 对标原文样本（请彻底接管这段文字的语系、词库与断句节奏） ================");
+    picks.forEach((p, idx) => {
+      const excerpt = trimSampleExcerpt(p.c, 1850);
+      lines.push(`\n【样本 ${idx + 1}：《${p.bookName}》第${p.n}章《${p.t}》 · 均段${p.m.avg}字 / 裸对话${p.m.bare}%】`);
+      lines.push(excerpt);
+    });
+    lines.push("");
+    lines.push("================ 待洗粗稿（现在开始逐段换词改写，仅输出纯净正文） ================");
+    lines.push(draftText);
+
+    recordWashCooldown(picks);
+    return { ok: true, text: lines.join("\n"), picks, targetTag };
+  }
+
+  // ==================== Live AI Flavor Radar (Whitelist-Respecting) ====================
+  const RADAR_RULES = [
+    { level: "red", cat: "永久禁词", re: /铁锈味/g, tip: "永久禁用“铁锈味”，改用“血气 / 血腥气”" },
+    { level: "warn", cat: "AI分数词", re: /(?:暖|冷|沉|重|轻|暗|亮|缓|紧|直|低|高|退|进|慢|快|弱|强|深|浅|松|稳|乱|硬|软)了?(?:半分|一分|两分|三分|五分|七分|几分)/g, tip: "禁 AI 分数词（半分/三分/几分），改用朴素白描或动作" },
+    { level: "warn", cat: "顿号长定语", re: /[^，。！？：“”\n]{2,11}、[^，。！？：“”\n]{2,14}的[\u4e00-\u9fa5]{1,5}/g, tip: "禁顿号长定语，拆成“先写动作 + 独立短白描”" },
+    { level: "warn", cat: "拧巴微副词/油腻比喻", re: /(?:极轻地|极慢地|微微一顿|动作微滞|一丝|一抹|硬生生|宛如|仿佛|犹如|如潮水般|空气仿佛|瞬间被.{1,6}冲淡|雨都冲不散)/g, tip: "删拧巴微副词与陈旧比喻，直写物理动作与名词" },
+    { level: "warn", cat: "AI酷哥套词/剧本卡点", re: /(?:瞳孔微缩|瞳孔一缩|嘴角勾起|嘴角微勾|眼皮没抬|没温度的眼睛|半拍都没乱|眸光微闪|指尖微颤|指尖|下一瞬|这一息间|就在这刹|话音落定|青筋暴突|青筋怒绽|肌肉坟起|声音发干|似笑非笑地道|意味深长地道)/g, tip: "删 AI 剧本微动作词，改用视线移动、停顿或真实物件" },
+    { level: "warn", cat: "辩证腔/否定排比", re: /(?:不是[^，。！？\n]{1,14}而是|这哪是[^，。！？\n]{1,12}[，,]分明是|没有[^，。！？\n]{1,10}[，,]也没有)/g, tip: "删否定排比与辩证腔，直接写最后落点" },
+    { level: "warn", cat: "心理说明书/旁白", re: /(?:心中一惊|心里十分震惊|心中暗忖|心里明白|暗自思量|心中一凛|意思再明白不过|不禁感叹|显而易见|原来如此|账得算明白|那潭水|水很深|无形的大网|冰山一角|暗流涌动|某种意义上|这意味着|不得不说|换句话说)/g, tip: "删心理直白词与旁白总结，改用微动作或台词推出" }
+  ];
+
+  function scanAiRadar(text) {
+    const paras = String(text || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
+    const sealedKws = [];
+    (data.foreshadows || []).forEach(f => {
+      if ((f.status || "").includes("封印") && Array.isArray(f.sealedKeywords)) {
+        f.sealedKeywords.forEach(kw => { if (kw && kw.trim()) sealedKws.push({ kw: kw.trim(), fsId: f.id }); });
+      }
+    });
+
+    let totalRed = 0;
+    let totalWarn = 0;
+    let inlineColons = 0;
+    let shortRun = 0;
+    const rows = paras.map((p, idx) => {
+      const hits = [];
+      RADAR_RULES.forEach(rule => {
+        const re = new RegExp(rule.re.source, "g");
+        let m;
+        while ((m = re.exec(p)) !== null) {
+          hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], level: rule.level, cat: rule.cat, tip: rule.tip });
+        }
+      });
+      if (p.includes("陈松璋") && CHEN_FORBID_RE.test(p) && !CHEN_EXEMPT_RE.test(p)) {
+        const m = p.match(CHEN_FORBID_RE);
+        if (m) hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], level: "red", cat: "生理穿帮", tip: "陈松璋已断左臂、仅余右臂，严禁写左手/双手/双臂！" });
+      }
+      sealedKws.forEach(({ kw, fsId }) => {
+        const pos = p.indexOf(kw);
+        if (pos >= 0) hits.push({ start: pos, end: pos + kw.length, text: kw, level: "red", cat: `封印禁词(${fsId})`, tip: `触发封印伏笔词「${kw}」，本章未解锁` });
+      });
+
+      const colons = p.match(/：“/g);
+      if (colons) inlineColons += colons.length;
+
+      const isShortNonDlg = p.length <= 10 && !/[“"]/.test(p);
+      if (isShortNonDlg) shortRun++;
+      else shortRun = 0;
+      const runWarn = shortRun >= 4 ? `连续第 ${shortRun} 段 ≤10 字非对话碎段（建议与邻段合拢，防写诗化）` : "";
+
+      // Deduplicate overlapping spans (prefer red / earlier)
+      hits.sort((a, b) => a.start - b.start || (a.level === "red" ? -1 : 1));
+      const merged = [];
+      let cursor = -1;
+      hits.forEach(h => {
+        if (h.start >= cursor) {
+          merged.push(h);
+          cursor = h.end;
+        }
+      });
+
+      const redCnt = merged.filter(h => h.level === "red").length;
+      const warnCnt = merged.filter(h => h.level === "warn").length + (runWarn ? 1 : 0);
+      totalRed += redCnt;
+      totalWarn += warnCnt;
+      return { idx, pid: "P" + String(idx + 1).padStart(3, "0"), text: p, hits: merged, runWarn, redCnt, warnCnt };
+    });
+
+    return { rows, totalRed, totalWarn, inlineColons, totalHits: totalRed + totalWarn };
+  }
+
+  function renderRadarHighlightedText(text, hits) {
+    if (!hits || !hits.length) return escapeHtml(text);
+    let out = "";
+    let last = 0;
+    hits.forEach(h => {
+      if (h.start > last) out += escapeHtml(text.slice(last, h.start));
+      const cls = h.level === "red" ? "radar-mark-red" : "radar-mark-warn";
+      out += `<mark class="${cls}" title="${escapeHtml(h.cat + "：" + h.tip)}">${escapeHtml(text.slice(h.start, h.end))}</mark>`;
+      last = h.end;
+    });
+    if (last < text.length) out += escapeHtml(text.slice(last));
+    return out;
+  }
+
+  // ==================== Benchmark File Importers (.json & multi .txt) ====================
+  async function loadBenchmarkJsonObject(parsed) {
+    if (!parsed || !Array.isArray(parsed.chapters) || !parsed.chapters.length) {
+      throw new Error("无效的对标索引库格式");
+    }
+    benchmarkLib = parsed;
+    await idbSet(IDB_BENCHMARK_KEY, benchmarkLib);
+    if (Array.isArray(parsed.swapDict) && parsed.swapDict.length && (!data.benchmarkStyleKit || !data.benchmarkStyleKit._userCustomized)) {
+      data.benchmarkStyleKit = {
+        hardRules: parsed.hardRules || DEFAULT_BENCHMARK_STYLE_KIT.hardRules.slice(),
+        swapDict: parsed.swapDict,
+        lensCards: parsed.lensCards || DEFAULT_BENCHMARK_STYLE_KIT.lensCards.slice()
+      };
+      scheduleSave();
+    }
+    currentWashPicks = [];
+    pickBenchmarkSamples(false);
+    return parsed;
+  }
+
+  async function importBenchmarkTxtFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const chMap = new Map();
+    const chRe = /^\s*第\s*(\d+)\s*章(?:\s*[:：\-—]?\s*(.*))?$/;
+    let inferredName = files[0].name.replace(/[_-]\d+.*|\.txt$/gi, "").trim() || "自定义对标书";
+
+    for (const file of files) {
+      const txt = await file.text();
+      const lines = txt.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+      let curN = null, curT = "", buf = [];
+      const flush = () => {
+        if (curN !== null) {
+          const paras = buf.map(x => x.replace(/^[\u3000\s]+|[\u3000\s]+$/g, "")).filter(Boolean);
+          const body = paras.join("\n\n");
+          if (body.length > 150) {
+            const prev = chMap.get(curN);
+            if (!prev || body.length > prev.body.length) chMap.set(curN, { n: curN, t: curT, body });
+          }
+        }
+      };
+      for (const ln of lines) {
+        const m = ln.trim().match(chRe);
+        if (m) {
+          flush();
+          curN = parseInt(m[1], 10);
+          curT = (m[2] || "").trim();
+          buf = [];
+        } else if (curN !== null) {
+          buf.push(ln);
+        }
+      }
+      flush();
+    }
+
+    const nums = Array.from(chMap.keys()).sort((a, b) => a - b);
+    if (!nums.length) {
+      showToast("未识别到“第X章”标题，请确认 txt 格式");
+      return;
+    }
+    const chapters = [];
+    let totalChars = 0, avgSum = 0, bareSum = 0, l40Sum = 0;
+    const tagDist = {};
+    nums.forEach(n => {
+      const rec = chMap.get(n);
+      const tagged = tagTextByScenes(rec.t, rec.body);
+      const m = computeQuickMetrics(rec.body);
+      totalChars += m.wc;
+      avgSum += m.avg;
+      bareSum += m.bare;
+      l40Sum += m.l40;
+      tagged.tags.forEach(t => { tagDist[t] = (tagDist[t] || 0) + 1; });
+      chapters.push({ n: rec.n, t: rec.t, tags: tagged.tags, kw: tagged.kw, wc: m.wc, m: { avg: m.avg, bare: m.bare, l40: m.l40, ai: 0 }, c: rec.body });
+    });
+
+    const lib = {
+      schemaVersion: "1.0",
+      bookName: inferredName,
+      chapterCount: chapters.length,
+      totalChars,
+      corpusStats: {
+        avgParaChars: Number((avgSum / chapters.length).toFixed(1)),
+        avgBareDlgPct: Number((bareSum / chapters.length).toFixed(1)),
+        avgLong40Pct: Number((l40Sum / chapters.length).toFixed(1)),
+        tagDistribution: tagDist
+      },
+      chapters
+    };
+    await loadBenchmarkJsonObject(lib);
+    showToast(`已解析并缓存《${inferredName}》共 ${chapters.length} 章（${(totalChars / 10000).toFixed(1)}万字）`, 3200);
+    render();
+  }
+
   function renderDraft(root) {
     const d = data.currentDraft;
     if (!d.reworkNotes || typeof d.reworkNotes !== "object") d.reworkNotes = {};
     const imm = data._pipelineState && data._pipelineState.immersion;
     const microCards = Array.isArray(d.selectedMicroCards) ? d.selectedMicroCards : [];
+    const radarInit = scanAiRadar(d.content);
+    const picksInit = ensureWashPicks();
+    const wctReady = !!(benchmarkLib && Array.isArray(benchmarkLib.chapters) && benchmarkLib.chapters.length);
 
     let immBarHtml = "";
     if ((imm && Array.isArray(imm.selectedChapters) && imm.selectedChapters.length) || microCards.length) {
@@ -2881,17 +3602,48 @@ textarea {
       `;
     }
 
+    const sceneOptions = [`<option value="auto" ${uiState.washScene === "auto" ? "selected" : ""}>戏型：自动匹配</option>`]
+      .concat(BM_SCENE_LIST.map(sc => `<option value="${sc}" ${uiState.washScene === sc ? "selected" : ""}>戏型：${sc}</option>`)).join("");
+
+    const samplePillsHtml = picksInit.map(p =>
+      `<span class="wash-pill ${p.source}" data-goto-wash="1" title="点击去【8. 对标洗稿】查看/手动换章">${p.source === "wct" ? "📘" : "📗"} ${escapeHtml(p.bookName === "散修生存指南·第一卷" ? "散修一卷" : p.bookName)} 第${p.n}章《${escapeHtml(p.t)}》</span>`
+    ).join("");
+
+    const hideEditor = uiState.provOpen || uiState.radarOpen;
+
     root.innerHTML = `
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">当前编辑章节</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm ${uiState.radarOpen ? "btn-radar-active" : ""}" id="btnToggleRadar">${uiState.radarOpen ? "✏️ 返回纯净编辑" : (radarInit.totalHits ? `📡 AI味雷达 (${radarInit.totalHits})` : "📡 AI味雷达 ✅")}</button>
             <button class="btn btn-sm ${uiState.provOpen ? "btn-lens-active" : ""}" id="btnToggleProvenance">${uiState.provOpen ? "✏️ 返回纯净编辑" : "🔍 溯源透视"}</button>
             <button class="btn btn-sm" id="btnOpenSnaps">🕒 本地快照</button>
             <button class="btn btn-primary btn-sm" id="btnCopyDraft">📋 复制正文</button>
             <button class="btn btn-danger btn-sm" id="btnClearDraft">🧹 清空开新章</button>
           </div>
         </div>
+
+        <div class="wash-bar">
+          <div class="wash-bar-row">
+            <strong style="font-size:12.5px;color:var(--primary);">🪄 Gemini 桌面端双窗洗稿</strong>
+            <button class="btn btn-sm" id="btnCopyWindowA" title="零JSON污染：仅打包本章骨纲+前2章+出场硬事实，粘进窗口A出剧情粗稿">📝 复制粗稿包（窗口A）</button>
+            <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="零JSON污染：对标原文样本+换血词表+当前粗稿，粘进全新窗口B洗遣词造句">✨ 复制对标洗稿包（窗口B）</button>
+            <select id="draftWashScene">${sceneOptions}</select>
+            <select id="draftWashSource">
+              <option value="dual" ${uiState.washSource === "dual" ? "selected" : ""}>双源：望长天+散修一卷</option>
+              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》2章</option>
+              <option value="vol1" ${uiState.washSource === "vol1" ? "selected" : ""}>纯《散修一卷》2章</option>
+            </select>
+            <button class="btn btn-sm" id="btnDraftReroll">🎲 换一批</button>
+          </div>
+          <div class="wash-sample-strip" id="draftSampleStrip">
+            <span>本次抽样：</span>
+            ${samplePillsHtml || `<span>暂无样本（请先导入存档或对标库）</span>`}
+            ${!wctReady ? `<button class="btn btn-sm" id="btnQuickImportWct" style="padding:2px 8px;font-size:11.5px;">📂 导入《望长天》索引库</button>` : `<span style="color:var(--jade);">· 《${escapeHtml(benchmarkLib.bookName)}》${benchmarkLib.chapterCount}章已就绪</span>`}
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="field"><label>当前章号</label><input type="text" data-dfield="num" value="${escapeHtml(d.num)}"></div>
           <div class="field"><label>章节标题（自动同步 chapterTitle）</label><input type="text" data-dfield="title" value="${escapeHtml(d.title)}"></div>
@@ -2901,10 +3653,11 @@ textarea {
         ${immBarHtml}
         <div class="stats-bar" id="draftStats"></div>
         <div id="telemetryDetails" class="hidden" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;line-height:1.6;"></div>
-        <div class="field ${uiState.provOpen ? "hidden" : ""}" id="draftEditorWrap">
-          <label>正文编辑区（自动存本地与 Drive；点上方【🔍 溯源透视】可逐段查出处、行内直改、钉死好句或标返工）</label>
-          <textarea class="draft-textarea" id="draftContent" placeholder="在此撰写或修改当前章节正文...">${escapeHtml(d.content)}</textarea>
+        <div class="field ${hideEditor ? "hidden" : ""}" id="draftEditorWrap">
+          <label>正文编辑区（自动存本地与 Drive；点上方【📡 AI味雷达】标黄查AI词与行内直改，或点【✨ 复制对标洗稿包】丢给全新 Gemini 窗口洗词）</label>
+          <textarea class="draft-textarea" id="draftContent" placeholder="在此撰写或粘贴当前章节正文...">${escapeHtml(d.content)}</textarea>
         </div>
+        <div id="radarLensWrap" class="${uiState.radarOpen ? "" : "hidden"}"></div>
         <div id="provenanceLensWrap" class="${uiState.provOpen ? "" : "hidden"}"></div>
       </div>
     `;
@@ -2937,6 +3690,12 @@ textarea {
       if (!lines.length) lines.push(`<div style="color:var(--jade);">当前正文未检出封印禁词、残缺越界、AI 高频套词或连续裸对话堆积。</div>`);
       telBox.innerHTML = lines.join("");
       telBox.classList.toggle("hidden", !uiState.telemetryOpen);
+
+      const radarNow = scanAiRadar(data.currentDraft.content);
+      const btnR = document.getElementById("btnToggleRadar");
+      if (btnR && !uiState.radarOpen) {
+        btnR.textContent = radarNow.totalHits ? `📡 AI味雷达 (${radarNow.totalHits})` : "📡 AI味雷达 ✅";
+      }
 
       document.getElementById("btnToggleTel").addEventListener("click", () => {
         uiState.telemetryOpen = !uiState.telemetryOpen;
@@ -3220,17 +3979,179 @@ textarea {
       }
     }
 
+    function renderRadarLens() {
+      const wrap = document.getElementById("radarLensWrap");
+      const res = scanAiRadar(data.currentDraft.content);
+      const colonWarn = res.inlineColons > 6;
+      const shownRows = uiState.radarOnlyFlagged ? res.rows.filter(r => r.hits.length || r.runWarn) : res.rows;
+
+      const btnR = document.getElementById("btnToggleRadar");
+      if (btnR && !uiState.radarOpen) {
+        btnR.textContent = res.totalHits ? `📡 AI味雷达 (${res.totalHits})` : "📡 AI味雷达 ✅";
+      }
+
+      wrap.innerHTML = `
+        <div class="radar-summary">
+          <div>
+            <strong>📡 AI 味实时雷达</strong>（严格放行白名单：冷哼一声 / 淡淡道 / 挑了挑眉 / 笑了笑）
+            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="stat-chip ${res.totalRed ? "danger" : "ok"}">🔴 红线禁词/穿帮 ${res.totalRed}</span>
+              <span class="stat-chip ${res.totalWarn ? "warn" : "ok"}">🟠 AI套词/分数词/定语 ${res.totalWarn}</span>
+              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">行内冒号 ：“ ${res.inlineColons} 次（目标 ≤6）</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="chkRadarOnlyFlagged" ${uiState.radarOnlyFlagged ? "checked" : ""}> 只看命中段
+            </label>
+            <button class="btn btn-jade btn-sm" id="btnRadarCopyWash">✨ 一键复制洗稿包去窗口B</button>
+          </div>
+        </div>
+        ${shownRows.length ? shownRows.map(row => {
+          const cls = row.redCnt ? "has-red" : (row.warnCnt ? "has-warn" : "");
+          const isEditing = uiState.radarEditingIdx === row.idx;
+          const hints = [];
+          const seenHint = new Set();
+          row.hits.forEach(h => {
+            const key = `${h.text}|${h.cat}`;
+            if (!seenHint.has(key)) {
+              seenHint.add(key);
+              hints.push(`<div><strong>${h.level === "red" ? "🔴" : "🟠"} 「${escapeHtml(h.text)}」(${escapeHtml(h.cat)})</strong>：${escapeHtml(h.tip)}</div>`);
+            }
+          });
+          if (row.runWarn) hints.push(`<div><strong>🟡 碎段提醒</strong>：${escapeHtml(row.runWarn)}</div>`);
+
+          return `
+            <div class="radar-para ${cls}">
+              <div class="radar-para-head">
+                <span><strong>${row.pid}</strong> · ${row.text.length}字 ${row.redCnt ? "· 🔴红线" : row.warnCnt ? `· 🟠命中${row.warnCnt}处` : "· ✅干净"}</span>
+                <button class="prov-act-btn" data-radar-edit="${row.idx}">${isEditing ? "取消" : "✏️ 现场改这句"}</button>
+              </div>
+              ${isEditing ? `
+                <div class="prov-inline-editor">
+                  <textarea id="radarEditTa" style="min-height:80px;">${escapeHtml(row.text)}</textarea>
+                  <div style="display:flex;gap:6px;justify-content:flex-end;">
+                    <button class="btn btn-sm" data-radar-cancel="1">取消</button>
+                    <button class="btn btn-primary btn-sm" data-radar-save="${row.idx}">保存并复扫</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="radar-para-body">${renderRadarHighlightedText(row.text, row.hits)}</div>
+              `}
+              ${hints.length ? `<div class="radar-hints">${hints.join("")}</div>` : ""}
+            </div>
+          `;
+        }).join("") : `<div style="padding:18px;text-align:center;color:var(--jade);font-weight:600;">✅ 全部段落干干净净，未检出高危 AI 词、分数词、顿号长定语或红线禁词！</div>`}
+      `;
+
+      const chk = document.getElementById("chkRadarOnlyFlagged");
+      if (chk) chk.addEventListener("change", () => { uiState.radarOnlyFlagged = chk.checked; renderRadarLens(); });
+      const btnW = document.getElementById("btnRadarCopyWash");
+      if (btnW) btnW.addEventListener("click", () => {
+        const resWash = buildStyleWashPackForWindowB();
+        if (!resWash.ok) { showToast(resWash.msg, 3000); return; }
+        copyTextToClipboard(resWash.text, `已复制对标洗稿包（${resWash.picks.map(p => "第" + p.n + "章").join("+")}），请粘贴到全新 Gemini 窗口！`);
+      });
+      wrap.querySelectorAll("[data-radar-edit]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.radarEdit);
+          uiState.radarEditingIdx = uiState.radarEditingIdx === i ? -1 : i;
+          renderRadarLens();
+        });
+      });
+      wrap.querySelectorAll("[data-radar-cancel]").forEach(btn => {
+        btn.addEventListener("click", () => { uiState.radarEditingIdx = -1; renderRadarLens(); });
+      });
+      wrap.querySelectorAll("[data-radar-save]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.radarSave);
+          const ta = document.getElementById("radarEditTa");
+          if (!ta) return;
+          const paras = String(data.currentDraft.content || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
+          paras[i] = ta.value.trim();
+          data.currentDraft.content = paras.filter(Boolean).join("\n\n");
+          const editorEl = document.getElementById("draftContent");
+          if (editorEl) editorEl.value = data.currentDraft.content;
+          uiState.radarEditingIdx = -1;
+          refreshTelemetry();
+          scheduleSave();
+          renderRadarLens();
+          showToast("已保存修改并重新扫描 AI 味");
+        });
+      });
+    }
+
+    function updateDraftSampleStrip() {
+      const strip = document.getElementById("draftSampleStrip");
+      if (!strip) return;
+      const picks = ensureWashPicks();
+      const wctReadyNow = !!(benchmarkLib && Array.isArray(benchmarkLib.chapters) && benchmarkLib.chapters.length);
+      const pills = picks.map(p =>
+        `<span class="wash-pill ${p.source}" data-goto-wash="1" title="点击去【8. 对标洗稿】查看/手动换章">${p.source === "wct" ? "📘" : "📗"} ${escapeHtml(p.bookName === "散修生存指南·第一卷" ? "散修一卷" : p.bookName)} 第${p.n}章《${escapeHtml(p.t)}》</span>`
+      ).join("");
+      strip.innerHTML = `
+        <span>本次抽样：</span>
+        ${pills || `<span>暂无样本</span>`}
+        ${!wctReadyNow ? `<button class="btn btn-sm" id="btnQuickImportWct" style="padding:2px 8px;font-size:11.5px;">📂 导入《望长天》索引库</button>` : `<span style="color:var(--jade);">· 《${escapeHtml(benchmarkLib.bookName)}》${benchmarkLib.chapterCount}章已就绪</span>`}
+      `;
+      strip.querySelectorAll("[data-goto-wash]").forEach(el => {
+        el.addEventListener("click", () => {
+          activeTab = "wash";
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "wash"));
+          render();
+        });
+      });
+      const qBtn = document.getElementById("btnQuickImportWct");
+      if (qBtn) qBtn.addEventListener("click", () => document.getElementById("bmJsonInput").click());
+    }
+
+    updateDraftSampleStrip();
+
+    document.getElementById("btnCopyWindowA").addEventListener("click", () => {
+      const txt = buildDraftPackForWindowA();
+      copyTextToClipboard(txt, "已复制【窗口 A 粗稿包】（零JSON），粘进 Gemini 专心写剧情！");
+    });
+
+    document.getElementById("btnCopyWindowB").addEventListener("click", () => {
+      const resWash = buildStyleWashPackForWindowB();
+      if (!resWash.ok) { showToast(resWash.msg, 3000); return; }
+      copyTextToClipboard(resWash.text, `已复制【窗口 B 对标洗稿包】（${resWash.targetTag} · ${resWash.picks.map(p => "第" + p.n + "章").join("+")}），请新开空白 Gemini 窗口 Ctrl+V！`);
+    });
+
+    document.getElementById("draftWashScene").addEventListener("change", e => {
+      uiState.washScene = e.target.value;
+      pickBenchmarkSamples(false);
+      updateDraftSampleStrip();
+    });
+    document.getElementById("draftWashSource").addEventListener("change", e => {
+      uiState.washSource = e.target.value;
+      if (uiState.washSource === "wct" && (!benchmarkLib || !benchmarkLib.chapters || !benchmarkLib.chapters.length)) {
+        showToast("尚未导入《望长天》索引库，已暂用《散修一卷》兜底，可点右侧导入", 3000);
+      }
+      pickBenchmarkSamples(false);
+      updateDraftSampleStrip();
+    });
+    document.getElementById("btnDraftReroll").addEventListener("click", () => {
+      pickBenchmarkSamples(true);
+      updateDraftSampleStrip();
+      showToast("已从整本书库重新捞取一批未重复样本");
+    });
+
     if (uiState.provOpen) renderProvenanceLens();
+    if (uiState.radarOpen) renderRadarLens();
+
+    document.getElementById("btnToggleRadar").addEventListener("click", () => {
+      uiState.radarOpen = !uiState.radarOpen;
+      if (uiState.radarOpen) uiState.provOpen = false;
+      uiState.radarEditingIdx = -1;
+      renderDraft(root);
+    });
 
     document.getElementById("btnToggleProvenance").addEventListener("click", () => {
       uiState.provOpen = !uiState.provOpen;
+      if (uiState.provOpen) uiState.radarOpen = false;
       uiState.provEditingPid = null;
-      const btn = document.getElementById("btnToggleProvenance");
-      btn.classList.toggle("btn-lens-active", uiState.provOpen);
-      btn.textContent = uiState.provOpen ? "✏️ 返回纯净编辑" : "🔍 溯源透视";
-      document.getElementById("draftEditorWrap").classList.toggle("hidden", uiState.provOpen);
-      document.getElementById("provenanceLensWrap").classList.toggle("hidden", !uiState.provOpen);
-      if (uiState.provOpen) renderProvenanceLens();
+      renderDraft(root);
     });
 
     document.getElementById("btnOpenSnaps").addEventListener("click", openSnapshotsModal);
@@ -3262,11 +4183,310 @@ textarea {
             reworkNotes: {}
           };
           uiState.provOpen = false;
+          uiState.radarOpen = false;
           scheduleSave();
           renderDraft(root);
           showToast(`已开新章 ${nextNumStr}${nextChObj && nextChObj.title ? "《" + nextChObj.title + "》" : ""}（旧稿已入本机快照）`);
         }
       );
+    });
+  }
+
+  // ==================== 8. Benchmark Library & Dual-Source Style Washer Tab (v4.5) ====================
+  function renderWash(root) {
+    const kit = ensureBenchmarkStyleKit();
+    const wctPool = getWctPool();
+    const vol1Pool = getVol1Pool();
+    const picks = ensureWashPicks();
+    const det = detectDraftScene();
+    const activeScene = uiState.washScene === "auto" ? det.primary : uiState.washScene;
+    const cdWctLen = (benchmarkCooldown && Array.isArray(benchmarkCooldown.wct)) ? benchmarkCooldown.wct.length : 0;
+    const cdVol1Len = (benchmarkCooldown && Array.isArray(benchmarkCooldown.vol1)) ? benchmarkCooldown.vol1.length : 0;
+
+    const sceneBtns = [`<button class="btn btn-sm ${uiState.washScene === "auto" ? "btn-primary" : ""}" data-bm-scene="auto">自动匹配（${escapeHtml(det.primary)}）</button>`]
+      .concat(BM_SCENE_LIST.map(sc => `<button class="btn btn-sm ${uiState.washScene === sc ? "btn-primary" : ""}" data-bm-scene="${sc}">${sc}</button>`)).join("");
+
+    const tagDistHtml = benchmarkLib && benchmarkLib.corpusStats && benchmarkLib.corpusStats.tagDistribution
+      ? Object.entries(benchmarkLib.corpusStats.tagDistribution).map(([k, v]) => `<span class="stat-chip">${escapeHtml(k)} <strong>${v}</strong>章</span>`).join("")
+      : "";
+
+    root.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📚 双源对标书底库（整本存本地 · 用时动态捞章）</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnImportBmJson">📂 导入对标索引库 (.json)</button>
+            <button class="btn btn-sm" id="btnImportBmTxt">📄 导入任意新书 .txt（支持多选）</button>
+            ${wctPool.length ? `<button class="btn btn-danger btn-sm" id="btnClearBmLib">🗑️ 清空外部书库</button>` : ""}
+          </div>
+        </div>
+        <div class="sub-panel">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;">
+            <span class="stat-chip ${wctPool.length ? "ok" : "warn"}">
+              ${wctPool.length ? `✅ 外部对标库：《${escapeHtml(benchmarkLib.bookName)}》<strong>${wctPool.length}</strong> 章（${(benchmarkLib.totalChars / 10000).toFixed(1)} 万字 · 浏览器本地秒开）` : "⚠️ 尚未导入《望长天》索引库（点击右上角导入一次即永久缓存，不占主存档）"}
+            </span>
+            <span class="stat-chip ok">✅ 原著底库：《散修生存指南》第一卷 <strong>${vol1Pool.length}</strong> 章</span>
+          </div>
+          ${wctPool.length && benchmarkLib.corpusStats ? `
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+              全书文风指纹：均段 <strong>${benchmarkLib.corpusStats.avgParaChars}</strong> 字 · 裸对话 <strong>${benchmarkLib.corpusStats.avgBareDlgPct}%</strong> · 40字+长段 <strong>${benchmarkLib.corpusStats.avgLong40Pct}%</strong>
+            </div>
+            <div class="stats-bar" style="margin-bottom:0;">${tagDistHtml}</div>
+          ` : `<div style="font-size:12.5px;color:var(--text-muted);">说明：外部对标书单独保存在浏览器 IndexedDB 中，绝对不会撑大你的主存档 JSON 或拖慢云同步。每次点击洗稿时，系统只动态捞出 1–2 章最对味的原文（约 3,600 字）喂给空白 Gemini 窗口。</div>`}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">✨ 窗口 A / B 零污染拼包台</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnWashCopyA">📝 复制粗稿包（窗口A）</button>
+            <button class="btn btn-jade btn-sm" id="btnWashCopyB">✨ 复制对标洗稿包（窗口B）</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${sceneBtns}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;margin-bottom:8px;">
+          <label>来源配比：
+            <select id="washSourceSel" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+              <option value="dual" ${uiState.washSource === "dual" ? "selected" : ""}>双源混搭（望长天 1 章 + 散修第一卷 1 章）</option>
+              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》（跨区 2 章）</option>
+              <option value="vol1" ${uiState.washSource === "vol1" ? "selected" : ""}>纯《散修》第一卷（跨区 2 章）</option>
+            </select>
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="chkWashFull" ${uiState.washFullChapter ? "checked" : ""}> 发送整章（取消则自动截精炼 ~3,600 字）
+          </label>
+          <button class="btn btn-sm" id="btnWashReroll">🎲 换一批样本</button>
+          <button class="btn btn-sm" id="btnWashResetCd" title="已冷却：望长天 ${cdWctLen} 章 / 散修一卷 ${cdVol1Len} 章">🔄 重置防重冷却（${cdWctLen + cdVol1Len}）</button>
+        </div>
+
+        <div class="bm-pick-grid" id="bmPickCards">
+          ${picks.map((p, idx) => {
+            const isPrev = uiState.washPreviewKey === p.key;
+            return `
+              <div class="bm-pick-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <div>
+                    <span class="wash-pill ${p.source}" style="cursor:default;">样本 ${idx + 1} · ${escapeHtml(p.bookName)}</span>
+                    <div style="font-weight:700;margin-top:4px;">第 ${p.n} 章《${escapeHtml(p.t)}》</div>
+                  </div>
+                  <button class="btn btn-sm" data-bm-preview="${escapeHtml(p.key)}">${isPrev ? "收起" : "👁️ 预览"}</button>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:5px;">
+                  标签：${escapeHtml(p.tags.join(" / "))} · ${p.wc}字 · 均段${p.m.avg}字 · 裸对话${p.m.bare}%
+                </div>
+                ${isPrev ? `<div class="bm-preview-box">${escapeHtml(trimSampleExcerpt(p.c, 1850))}</div>` : ""}
+              </div>
+            `;
+          }).join("") || `<div style="color:var(--text-muted);font-size:13px;">请先导入存档或《望长天》对标索引库。</div>`}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔎 全书即时检索（手动挑章锁定）</h2>
+          <span style="font-size:12px;color:var(--text-muted);">共可搜 ${wctPool.length + vol1Pool.length} 章</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <input type="text" id="bmSearchInput" placeholder="输入关键词或章号（如：雨夜 / 渡口 / 剑 / 朝廷 / 181）" value="${escapeHtml(uiState.washQuery)}" style="flex:1;min-width:200px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <select id="bmSearchBook" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+            <option value="all" ${uiState.washSearchBook === "all" ? "selected" : ""}>全部书库</option>
+            <option value="wct" ${uiState.washSearchBook === "wct" ? "selected" : ""}>仅《望长天》(${wctPool.length})</option>
+            <option value="vol1" ${uiState.washSearchBook === "vol1" ? "selected" : ""}>仅《散修一卷》(${vol1Pool.length})</option>
+          </select>
+          <select id="bmSearchTag" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+            <option value="all" ${uiState.washSearchTag === "all" ? "selected" : ""}>全部戏型</option>
+            ${BM_SCENE_LIST.map(sc => `<option value="${sc}" ${uiState.washSearchTag === sc ? "selected" : ""}>${sc}</option>`).join("")}
+          </select>
+        </div>
+        <div id="bmSearchResults" style="border:1px solid var(--border);border-radius:8px;background:var(--bg);max-height:340px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🩸 《AI 死词 → 对标活词》换血对照表（自动随洗稿包打包 · 同步云盘）</h2>
+          <button class="btn btn-sm" id="btnToggleLensCards">${uiState.washLensOpen ? "收起镜头卡 ▲" : "🎬 查看《望长天》6 张镜头卡 ▼"}</button>
+        </div>
+        <div id="bmLensWrap" class="${uiState.washLensOpen ? "" : "hidden"}" style="margin-bottom:10px;">
+          ${(kit.lensCards || []).map(l => `
+            <div class="sub-panel" style="margin-bottom:6px;padding:8px 10px;font-size:12.5px;">
+              <strong>${escapeHtml(l.id)} · ${escapeHtml(l.name)}</strong> <span class="badge">${escapeHtml(l.tag)}</span>
+              <div style="color:var(--text-muted);margin-top:3px;">${escapeHtml(l.seq)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="overflow-x:auto;margin-bottom:10px;">
+          <table class="bm-swap-table">
+            <thead><tr><th style="width:14%;">类别</th><th style="width:33%;">❌ AI 常见死词/废句</th><th style="width:33%;">✅ 对标活词改法</th><th style="width:14%;">要点</th><th style="width:6%;">删</th></tr></thead>
+            <tbody>
+              ${(kit.swapDict || []).map((row, i) => `
+                <tr>
+                  <td><strong>${escapeHtml(row.cat || "")}</strong></td>
+                  <td style="color:var(--accent);">${escapeHtml(row.bad || "")}</td>
+                  <td style="color:var(--jade);">${escapeHtml(row.good || "")}</td>
+                  <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(row.tip || "")}</td>
+                  <td><button class="btn btn-sm" data-del-swap="${i}" style="padding:2px 6px;">✕</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <input type="text" id="newSwapCat" placeholder="类别(如:打斗)" style="width:110px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <input type="text" id="newSwapBad" placeholder="❌ 你删掉的 AI 死词/原句" style="flex:1;min-width:180px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <input type="text" id="newSwapGood" placeholder="✅ 你的对标改法" style="flex:1;min-width:180px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <button class="btn btn-primary btn-sm" id="btnAddSwap">➕ 追加一条</button>
+        </div>
+      </div>
+    `;
+
+    function updateBmSearchResults() {
+      const box = document.getElementById("bmSearchResults");
+      if (!box) return;
+      const q = (uiState.washQuery || "").trim();
+      const bFilter = uiState.washSearchBook;
+      const tFilter = uiState.washSearchTag;
+      let pool = [];
+      if (bFilter !== "vol1") pool = pool.concat(wctPool);
+      if (bFilter !== "wct") pool = pool.concat(vol1Pool);
+      if (tFilter !== "all") pool = pool.filter(x => x.tags.includes(tFilter));
+      if (q) {
+        const qNum = /^\d+$/.test(q) ? parseInt(q, 10) : null;
+        pool = pool.filter(x => (qNum && x.n === qNum) || x.t.includes(q) || x.kw.some(k => k.includes(q)) || x.c.includes(q));
+      }
+      const shown = pool.slice(0, 25);
+      if (!shown.length) {
+        box.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:13px;">没有匹配的章节，试试换个关键词或切换书库。</div>`;
+        return;
+      }
+      box.innerHTML = shown.map(item => `
+        <div class="bm-search-item">
+          <div style="min-width:0;flex:1;">
+            <span class="wash-pill ${item.source}" style="cursor:default;font-size:11px;">${item.source === "wct" ? "望长天" : "散修一卷"} 第${item.n}章</span>
+            <strong style="margin-left:4px;">《${escapeHtml(item.t)}》</strong>
+            <span style="font-size:12px;color:var(--text-muted);margin-left:6px;">${escapeHtml(item.tags.join("/"))} · ${item.wc}字 · 裸对话${item.m.bare}%</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-sm" data-lock-slot="0" data-lock-key="${escapeHtml(item.key)}">📌 设为样本1</button>
+            <button class="btn btn-sm" data-lock-slot="1" data-lock-key="${escapeHtml(item.key)}">📌 设为样本2</button>
+          </div>
+        </div>
+      `).join("") + (pool.length > 25 ? `<div style="padding:8px;text-align:center;font-size:12px;color:var(--text-muted);">共命中 ${pool.length} 章，仅展示前 25 条，可输入更具体关键词缩小范围</div>` : "");
+
+      box.querySelectorAll("[data-lock-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const slot = Number(btn.dataset.lockSlot);
+          const key = btn.dataset.lockKey;
+          const found = pool.find(x => x.key === key);
+          if (!found) return;
+          ensureWashPicks();
+          currentWashPicks[slot] = found;
+          currentWashPicks = currentWashPicks.filter(Boolean);
+          showToast(`已锁定样本 ${slot + 1}：${found.bookName} 第${found.n}章《${found.t}》`);
+          renderWash(root);
+        });
+      });
+    }
+
+    updateBmSearchResults();
+
+    document.getElementById("btnImportBmJson").addEventListener("click", () => document.getElementById("bmJsonInput").click());
+    document.getElementById("btnImportBmTxt").addEventListener("click", () => document.getElementById("bmTxtInput").click());
+    const btnClr = document.getElementById("btnClearBmLib");
+    if (btnClr) {
+      btnClr.addEventListener("click", () => {
+        openConfirm("清空本地外部对标书库", "仅清除浏览器本地缓存的《望长天》索引库，绝对不影响你的主存档与云端备份。确定清空？", async () => {
+          benchmarkLib = null;
+          currentWashPicks = [];
+          await idbDelete(IDB_BENCHMARK_KEY);
+          renderWash(root);
+          showToast("已清空外部对标书库");
+        });
+      });
+    }
+
+    root.querySelectorAll("[data-bm-scene]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        uiState.washScene = btn.dataset.bmScene;
+        pickBenchmarkSamples(false);
+        renderWash(root);
+      });
+    });
+    document.getElementById("washSourceSel").addEventListener("change", e => {
+      uiState.washSource = e.target.value;
+      pickBenchmarkSamples(false);
+      renderWash(root);
+    });
+    document.getElementById("chkWashFull").addEventListener("change", e => {
+      uiState.washFullChapter = e.target.checked;
+      renderWash(root);
+    });
+    document.getElementById("btnWashReroll").addEventListener("click", () => {
+      pickBenchmarkSamples(true);
+      renderWash(root);
+      showToast("已重新捞取一批样本");
+    });
+    document.getElementById("btnWashResetCd").addEventListener("click", async () => {
+      benchmarkCooldown = { wct: [], vol1: [] };
+      await idbSet(IDB_BENCHMARK_COOLDOWN_KEY, benchmarkCooldown);
+      renderWash(root);
+      showToast("已重置防重冷却记录");
+    });
+    document.getElementById("btnWashCopyA").addEventListener("click", () => {
+      copyTextToClipboard(buildDraftPackForWindowA(), "已复制【窗口 A 粗稿包】（零JSON）！");
+    });
+    document.getElementById("btnWashCopyB").addEventListener("click", () => {
+      const resWash = buildStyleWashPackForWindowB();
+      if (!resWash.ok) { showToast(resWash.msg, 3000); return; }
+      copyTextToClipboard(resWash.text, `已复制【窗口 B 对标洗稿包】（${resWash.targetTag}），请粘贴到全新 Gemini 窗口！`);
+      renderWash(root);
+    });
+    root.querySelectorAll("[data-bm-preview]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.bmPreview;
+        uiState.washPreviewKey = uiState.washPreviewKey === k ? "" : k;
+        renderWash(root);
+      });
+    });
+
+    document.getElementById("bmSearchInput").addEventListener("input", e => {
+      uiState.washQuery = e.target.value;
+      updateBmSearchResults();
+    });
+    document.getElementById("bmSearchBook").addEventListener("change", e => {
+      uiState.washSearchBook = e.target.value;
+      updateBmSearchResults();
+    });
+    document.getElementById("bmSearchTag").addEventListener("change", e => {
+      uiState.washSearchTag = e.target.value;
+      updateBmSearchResults();
+    });
+
+    document.getElementById("btnToggleLensCards").addEventListener("click", () => {
+      uiState.washLensOpen = !uiState.washLensOpen;
+      document.getElementById("bmLensWrap").classList.toggle("hidden", !uiState.washLensOpen);
+      document.getElementById("btnToggleLensCards").textContent = uiState.washLensOpen ? "收起镜头卡 ▲" : "🎬 查看《望长天》6 张镜头卡 ▼";
+    });
+
+    root.querySelectorAll("[data-del-swap]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.delSwap);
+        kit.swapDict.splice(i, 1);
+        kit._userCustomized = true;
+        scheduleSave();
+        renderWash(root);
+      });
+    });
+    document.getElementById("btnAddSwap").addEventListener("click", () => {
+      const cat = document.getElementById("newSwapCat").value.trim() || "自定义";
+      const bad = document.getElementById("newSwapBad").value.trim();
+      const good = document.getElementById("newSwapGood").value.trim();
+      if (!bad || !good) { showToast("请同时填写 AI 原句和对标改法"); return; }
+      kit.swapDict.push({ cat, bad, good, tip: "作者自定义换血规矩" });
+      kit._userCustomized = true;
+      scheduleSave();
+      renderWash(root);
+      showToast("已追加到换血对照表（自动同步云盘并随洗稿包生效）");
     });
   }
 
@@ -4166,9 +5386,18 @@ textarea {
     const reader = new FileReader();
     reader.onload = async () => {
       try {
+        const parsed = JSON.parse(reader.result);
+        // Auto-detect benchmark index library so user never accidentally overwrites main archive
+        if (parsed && parsed.bookName && Array.isArray(parsed.chapters) && parsed.chapters[0] && parsed.chapters[0].c !== undefined && !parsed.baibaiBook) {
+          await loadBenchmarkJsonObject(parsed);
+          cloudOverlay.classList.add("hidden");
+          render();
+          showToast(`自动识别为对标书库！已导入《${parsed.bookName}》${parsed.chapters.length} 章至本地缓存（未动主存档）`, 3500);
+          e.target.value = "";
+          return;
+        }
         cancelPendingTimers();
         await saveDraftSnapshot("导入本地JSON前自动留底");
-        const parsed = JSON.parse(reader.result);
         data = normalizeData(parsed);
         initDefaultOpenUnits();
         await persistArchiveNow();
@@ -4184,6 +5413,30 @@ textarea {
       e.target.value = "";
     };
     reader.readAsText(file, "utf-8");
+  });
+
+  document.getElementById("bmJsonInput").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        await loadBenchmarkJsonObject(parsed);
+        render();
+        showToast(`已导入《${parsed.bookName || "对标书"}》共 ${parsed.chapters.length} 章（永久存本地缓存，零云同步负担）`, 3200);
+      } catch (err) {
+        showToast("对标索引库 JSON 解析失败，请确认选择的是《望长天_对标索引库.json》");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  document.getElementById("bmTxtInput").addEventListener("change", async e => {
+    if (!e.target.files || !e.target.files.length) return;
+    await importBenchmarkTxtFiles(e.target.files);
+    e.target.value = "";
   });
 
   document.getElementById("btnExport").addEventListener("click", () => {
@@ -4426,6 +5679,18 @@ textarea {
           data = createEmptyData();
         }
       }
+    }
+
+    const savedBm = await idbGet(IDB_BENCHMARK_KEY);
+    if (savedBm && Array.isArray(savedBm.chapters) && savedBm.chapters.length) {
+      benchmarkLib = savedBm;
+    }
+    const savedCd = await idbGet(IDB_BENCHMARK_COOLDOWN_KEY);
+    if (savedCd && typeof savedCd === "object") {
+      benchmarkCooldown = {
+        wct: Array.isArray(savedCd.wct) ? savedCd.wct : [],
+        vol1: Array.isArray(savedCd.vol1) ? savedCd.vol1 : []
+      };
     }
 
     initDefaultOpenUnits();
