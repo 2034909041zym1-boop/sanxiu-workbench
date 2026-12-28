@@ -1460,6 +1460,7 @@ textarea {
     radarEditingIdx: -1,
     washScene: "auto",
     washSource: "dual",
+    washRange: "all",
     washFullChapter: false,
     washQuery: "",
     washSearchBook: "all",
@@ -3348,11 +3349,42 @@ textarea {
     return lines.join("\n");
   }
 
+  const SANXIU_PAIRWISE_EXAMPLES = [
+    {
+      title: "示例 1（砍掉AI慢动作与心理说明书 → 换回《望长天》冷峻白描与反差拍桌）",
+      bad: "许元闻言眸光微闪，嘴角勾起一抹冰冷的弧度，心中暗自盘算着如何震慑这位高傲的宗主。他极慢地抬起修长的手指，拎起桌案上那只雕工精细、透着冷光的青瓷酒壶，稳稳斟满一杯浊酒，声音低沉而极具压迫感地说道：“前者是盛山边军牺牲的数量，后者则是无辜百姓的数目。”话音落定，屋里的气氛顿时凝重了三分。下一瞬，他猛地将酒壶硬生生拍在桌上，眼中满是森然冷意，将酒水洒在青石地面，冷声质问道：“宗主大人，您现在感受到他们亲人的悲痛了吗？”",
+      good: "许元闻言抬起面前的酒壶倒上一杯，慢条斯理的说道：\n“前者，是为守护盛山百姓死去盛山边军，后者，是死于妖兽之口的盛山百姓大致数目。”\n“咚！”\n许元猛地将酒壶往面前一拍，抬起酒杯洒在地上：\n“他们每一个人都有自己的家人，宗主大人，您现在感受到他们亲人的情绪了么？”"
+    },
+    {
+      title: "示例 2（砍掉长篇辩证腔与旁白科普 → 换回极简大白话冷讽）",
+      bad: "周琛见状瞳孔微缩，深吸一口气，没有看窗外的细雨，也没有看桌上逐渐变凉的茶盏，而是意味深长地轻笑一声，仿佛看透了大魏朝堂腐朽的本质。他缓缓开口解释道：“说到底，这哪是监天司不愿作为，分明是因为国库空虚、朝廷拿不出银子养人。没有银子就招不到高手，招不到高手自然就管不过来。至于国库的银子究竟流向了何处，其中的深层原因，自然是不言而喻的。”",
+      good: "周琛见状也不再沉默，笑了笑：\n“因为朝廷没钱。”\n他的笑声带着几缕若有若无的讽意。\n因为没钱，所以监天司没人，所以管不过来。\n至于为何没钱？\n呵呵。"
+    },
+    {
+      title: "示例 3（砍掉打斗花哨前摇与嘶吼 → 换回声画延迟与冷淡收束）",
+      bad: "就在这千钧一发之际，黑衣女子眼神骤然一冷，体内磅礴剑意如潮水般涌出，周身雨滴仿佛瞬间凝固。她手中长剑划出一道撕裂夜空的凌厉寒芒，硬生生将那头青筋暴突、疯狂挣扎的庞大焱灵蟒当场斩成两截，浓重的铁锈味瞬间弥漫开来。做完这一切，她缓缓收剑归鞘，面色冷若冰霜，淡淡地转头看向惊魂未定的许元开口问道：“你在做什么？”",
+      good: "无声间，一道贯穿整个山洞的斩痕便出现在了洞口的内壁之上，透过这道斩痕，外面的阴沉的雨天清晰可见。\n而洞口那原本不断挣扎的焱灵蟒也随之忽然僵住。\n冉青墨归剑入鞘，缓缓转身看向许元：\n“你在做什么？”\n随着女子清淡的声线，其身后的焱灵蟒的头颅被斜斩一分为二，悄然滑落。"
+    }
+  ];
+
+  function sliceDraftByWashRange(draftText) {
+    const paras = String(draftText || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
+    if (uiState.washRange === "all" || paras.length < 6) {
+      return { text: paras.join("\n\n"), label: "整章" };
+    }
+    const mid = Math.ceil(paras.length / 2);
+    if (uiState.washRange === "first") {
+      return { text: paras.slice(0, mid).join("\n\n"), label: `前半段(P1-P${mid})` };
+    }
+    return { text: paras.slice(mid).join("\n\n"), label: `后半段(P${mid + 1}-P${paras.length})` };
+  }
+
   function buildStyleWashPackForWindowB() {
     const d = data.currentDraft || {};
     const draftText = String(d.content || "").trim();
     if (!draftText) return { ok: false, msg: "当前正文编辑区为空，请先把粗稿粘贴进【6. 当前正文】再复制洗稿包！" };
 
+    const sliced = sliceDraftByWashRange(draftText);
     const kit = ensureBenchmarkStyleKit();
     const picks = ensureWashPicks();
     const det = detectDraftScene();
@@ -3360,13 +3392,20 @@ textarea {
     const matchedLens = (kit.lensCards || []).find(l => l.tag === targetTag) || (kit.lensCards && kit.lensCards[0]);
 
     const lines = [];
-    lines.push("【窗口 B 任务：纯粹的“对标书遣词造句洗稿”】");
-    lines.push("请把最下面的【待洗粗稿】，逐段改写成【对标原文样本】的用词习惯、句子长短和对话呼吸。");
+    lines.push(`【窗口 B 任务：成对风格翻译洗稿（${sliced.label} · 对标《望长天》+《散修第一卷》）】`);
+    lines.push("请先看透下面 3 组【平庸 AI 剧本稿 → 真原著白描】的转化规律，再把最下面的【待洗粗稿】逐段翻译成同样的遣词造句与断句呼吸。");
     lines.push("铁律：");
     lines.push("1. 严禁增删剧情事件、严禁改动人物身份/伤势/道具/信息差和因果顺序，只换“怎么说、怎么写”。");
-    lines.push("2. 凡是【对标原文】语系里绝不会出现的 AI 套词、顿号长定语、分数词（半分/三分）、否定排比、心理说明书，全部按下方换血表替换。");
+    lines.push("2. 砍掉慢动作电影分镜、顿号长定语、分数词（半分/三分）、否定排比和心理说明书，按下面 3 组示范与换血表直改。");
     lines.push("3. 放行自然低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），严禁矫枉过正写得干瘪机械。");
     lines.push("4. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
+    lines.push("");
+    lines.push("================ 核心成对示范（请严格照这 3 组的转化手法洗稿） ================");
+    SANXIU_PAIRWISE_EXAMPLES.forEach(ex => {
+      lines.push(`\n【${ex.title}】`);
+      lines.push(`输入（平庸 AI 稿）：\n${ex.bad}`);
+      lines.push(`输出（真原著行文）：\n${ex.good}`);
+    });
     lines.push("");
     lines.push(`【本场戏型：${targetTag} · 硬规矩】`);
     (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
@@ -3374,23 +3413,23 @@ textarea {
       lines.push(`- 对标镜头推进参考（${matchedLens.id} ${matchedLens.name}）：${matchedLens.seq}`);
     }
     lines.push("");
-    lines.push("【AI 死词 → 对标活词 换血对照表】");
+    lines.push("【补充换血词表】");
     (kit.swapDict || []).forEach(row => {
       lines.push(`- ❌ ${row.bad}  →  ✅ ${row.good}（${row.tip || row.cat}）`);
     });
     lines.push("");
-    lines.push("================ 对标原文样本（请彻底接管这段文字的语系、词库与断句节奏） ================");
+    lines.push("================ 动态同场景原文样本（辅助对齐语感） ================");
     picks.forEach((p, idx) => {
-      const excerpt = trimSampleExcerpt(p.c, 1850);
+      const excerpt = trimSampleExcerpt(p.c, 1500);
       lines.push(`\n【样本 ${idx + 1}：《${p.bookName}》第${p.n}章《${p.t}》 · 均段${p.m.avg}字 / 裸对话${p.m.bare}%】`);
       lines.push(excerpt);
     });
     lines.push("");
-    lines.push("================ 待洗粗稿（现在开始逐段换词改写，仅输出纯净正文） ================");
-    lines.push(draftText);
+    lines.push(`================ 待洗粗稿（${sliced.label} · 现在开始按上述成对规律洗词，仅输出纯净正文） ================`);
+    lines.push(sliced.text);
 
     recordWashCooldown(picks);
-    return { ok: true, text: lines.join("\n"), picks, targetTag };
+    return { ok: true, text: lines.join("\n"), picks, targetTag, rangeLabel: sliced.label };
   }
 
   // ==================== Live AI Flavor Radar (Whitelist-Respecting) ====================
@@ -3628,7 +3667,12 @@ textarea {
           <div class="wash-bar-row">
             <strong style="font-size:12.5px;color:var(--primary);">🪄 Gemini 桌面端双窗洗稿</strong>
             <button class="btn btn-sm" id="btnCopyWindowA" title="零JSON污染：仅打包本章骨纲+前2章+出场硬事实，粘进窗口A出剧情粗稿">📝 复制粗稿包（窗口A）</button>
-            <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="零JSON污染：对标原文样本+换血词表+当前粗稿，粘进全新窗口B洗遣词造句">✨ 复制对标洗稿包（窗口B）</button>
+            <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="含3组成对AI→原著示范+同场景原文+当前粗稿，粘进全新窗口B洗遣词造句">✨ 复制成对洗稿包（窗口B）</button>
+            <select id="draftWashRange" title="分段洗稿（每次半章效果最活、不反弹AI味）">
+              <option value="all" ${uiState.washRange === "all" ? "selected" : ""}>范围：整章</option>
+              <option value="first" ${uiState.washRange === "first" ? "selected" : ""}>范围：前半段（推荐更活）</option>
+              <option value="second" ${uiState.washRange === "second" ? "selected" : ""}>范围：后半段（推荐更活）</option>
+            </select>
             <select id="draftWashScene">${sceneOptions}</select>
             <select id="draftWashSource">
               <option value="dual" ${uiState.washSource === "dual" ? "selected" : ""}>双源：望长天+散修一卷</option>
@@ -4115,7 +4159,10 @@ textarea {
     document.getElementById("btnCopyWindowB").addEventListener("click", () => {
       const resWash = buildStyleWashPackForWindowB();
       if (!resWash.ok) { showToast(resWash.msg, 3000); return; }
-      copyTextToClipboard(resWash.text, `已复制【窗口 B 对标洗稿包】（${resWash.targetTag} · ${resWash.picks.map(p => "第" + p.n + "章").join("+")}），请新开空白 Gemini 窗口 Ctrl+V！`);
+      copyTextToClipboard(resWash.text, `已复制【成对洗稿包·${resWash.rangeLabel}】（${resWash.targetTag} · ${resWash.picks.map(p => "第" + p.n + "章").join("+")}），贴进空白 Gemini 窗口！`);
+    });
+    document.getElementById("draftWashRange").addEventListener("change", e => {
+      uiState.washRange = e.target.value;
     });
 
     document.getElementById("draftWashScene").addEventListener("change", e => {
