@@ -3392,7 +3392,7 @@ textarea {
   function pickDynamicPairwise(targetTag, forceReroll) {
     const tagMap = { "宗门修炼": "悬疑压迫" };
     const mapped = tagMap[targetTag] || targetTag;
-    const chKey = `${(data.currentDraft && data.currentDraft.chapterNum) || ""}|${mapped}`;
+    const chKey = `${(data.currentDraft && (data.currentDraft.num || data.currentDraft.chapterNum)) || ""}|${mapped}`;
     if (!forceReroll && currentPairwisePicks.length >= 2 && currentPairwiseKey === chKey) return currentPairwisePicks;
     const cd = loadPwCooldown();
     const pickFrom = (arr, excludeIds) => {
