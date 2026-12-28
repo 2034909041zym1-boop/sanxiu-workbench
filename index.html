@@ -1460,7 +1460,7 @@ textarea {
     radarEditingIdx: -1,
     washScene: "auto",
     washSource: "dual",
-    washRange: "all",
+    washRange: "p1",
     washFullChapter: false,
     washQuery: "",
     washSearchBook: "all",
@@ -3372,6 +3372,14 @@ textarea {
     if (uiState.washRange === "all" || paras.length < 6) {
       return { text: paras.join("\n\n"), label: "整章" };
     }
+    if (uiState.washRange === "p1" || uiState.washRange === "p2" || uiState.washRange === "p3") {
+      const n = paras.length;
+      const c1 = Math.ceil(n / 3);
+      const c2 = Math.ceil((n * 2) / 3);
+      if (uiState.washRange === "p1") return { text: paras.slice(0, c1).join("\n\n"), label: `第1/3段(P1-P${c1})` };
+      if (uiState.washRange === "p2") return { text: paras.slice(c1, c2).join("\n\n"), label: `第2/3段(P${c1 + 1}-P${c2})` };
+      return { text: paras.slice(c2).join("\n\n"), label: `第3/3段(P${c2 + 1}-P${n})` };
+    }
     const mid = Math.ceil(paras.length / 2);
     if (uiState.washRange === "first") {
       return { text: paras.slice(0, mid).join("\n\n"), label: `前半段(P1-P${mid})` };
@@ -3668,10 +3676,13 @@ textarea {
             <strong style="font-size:12.5px;color:var(--primary);">🪄 Gemini 桌面端双窗洗稿</strong>
             <button class="btn btn-sm" id="btnCopyWindowA" title="零JSON污染：仅打包本章骨纲+前2章+出场硬事实，粘进窗口A出剧情粗稿">📝 复制粗稿包（窗口A）</button>
             <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="含3组成对AI→原著示范+同场景原文+当前粗稿，粘进全新窗口B洗遣词造句">✨ 复制成对洗稿包（窗口B）</button>
-            <select id="draftWashRange" title="分段洗稿（每次半章效果最活、不反弹AI味）">
-              <option value="all" ${uiState.washRange === "all" ? "selected" : ""}>范围：整章</option>
-              <option value="first" ${uiState.washRange === "first" ? "selected" : ""}>范围：前半段（推荐更活）</option>
-              <option value="second" ${uiState.washRange === "second" ? "selected" : ""}>范围：后半段（推荐更活）</option>
+            <select id="draftWashRange" title="推荐按 3 段切（每段约 800 字，防长文本注意力发散反弹 AI 味）">
+              <option value="p1" ${uiState.washRange === "p1" ? "selected" : ""}>切片：第1/3段（防发散推荐）</option>
+              <option value="p2" ${uiState.washRange === "p2" ? "selected" : ""}>切片：第2/3段</option>
+              <option value="p3" ${uiState.washRange === "p3" ? "selected" : ""}>切片：第3/3段</option>
+              <option value="first" ${uiState.washRange === "first" ? "selected" : ""}>切片：前半段</option>
+              <option value="second" ${uiState.washRange === "second" ? "selected" : ""}>切片：后半段</option>
+              <option value="all" ${uiState.washRange === "all" ? "selected" : ""}>切片：整章</option>
             </select>
             <select id="draftWashScene">${sceneOptions}</select>
             <select id="draftWashSource">
