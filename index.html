@@ -1076,6 +1076,82 @@ textarea {
 }
 .bm-search-item:last-child { border-bottom: none; }
 
+/* ==================== v4.6 剧情改向台 & 待办同步横条 ==================== */
+.pending-wb-banner {
+  margin-bottom: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gold);
+  background: var(--warn-soft);
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.plot-console {
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.plot-console.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+.plot-console-head {
+  padding: 10px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.plot-console-body {
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mode-pill {
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  transition: all .15s;
+}
+.mode-pill.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.mode-pill.mode-danger.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.btn-archive-ready {
+  background: var(--jade) !important;
+  color: #fff !important;
+  border-color: var(--jade) !important;
+}
+
 @media (max-width: 560px) {
   .hide-xs { display: none; }
   .topbar-inner { padding: 8px 10px; }
@@ -1381,7 +1457,8 @@ textarea {
         openingQuestion: "",
         mainLine: "",
         subLine: "",
-        endingHook: ""
+        endingHook: "",
+        pendingArchiveChapters: []
       },
       characters: [],
       volumes: [],
@@ -1397,9 +1474,19 @@ textarea {
         pinnedSpans: { hardPinned: [], softPinned: [] },
         provenance: [],
         selectedMicroCards: [],
-        reworkNotes: {}
+        reworkNotes: {},
+        authorRevision: {
+          active: false,
+          mode: "partial_plot",
+          instruction: "",
+          keepGuidance: "",
+          cascadeChapters: 0,
+          unlockHardPinned: false,
+          updatedAt: ""
+        }
       },
       accessPin: "",
+      _workbenchChanges: [],
       baibaiBook: {
         currentAnchor: "",
         protagonistState: {
@@ -1469,6 +1556,8 @@ textarea {
     washLensOpen: false,
     telemetryOpen: false,
     immersionOpen: false,
+    plotConsoleOpen: true,
+    plotMetaFieldsOpen: false,
     leafQuery: "",
     leafOpenUnits: {},
     leafExpandedItems: {},
@@ -1544,7 +1633,17 @@ textarea {
     if (!Array.isArray(mergedCd.pinnedSpans.softPinned)) mergedCd.pinnedSpans.softPinned = [];
     if (!Array.isArray(mergedCd.provenance)) mergedCd.provenance = [];
     if (!Array.isArray(mergedCd.selectedMicroCards)) mergedCd.selectedMicroCards = [];
-    if (!mergedCd.reworkNotes || typeof mergedCd.reworkNotes !== "object") mergedCd.reworkNotes = {};
+    if (!mergedCd.reworkNotes || typeof mergedCd.reworkNotes !== "object" || Array.isArray(mergedCd.reworkNotes)) mergedCd.reworkNotes = {};
+    const rawRev = (rawCd.authorRevision && typeof rawCd.authorRevision === "object" && !Array.isArray(rawCd.authorRevision)) ? rawCd.authorRevision : {};
+    mergedCd.authorRevision = Object.assign({
+      active: false,
+      mode: "partial_plot",
+      instruction: "",
+      keepGuidance: "",
+      cascadeChapters: 0,
+      unlockHardPinned: false,
+      updatedAt: ""
+    }, rawRev);
 
     const out = Object.assign({}, raw, {
       meta: Object.assign({}, base.meta, raw.meta || {}),
@@ -1563,13 +1662,147 @@ textarea {
         npcProfiles: (raw.baibaiBook && Array.isArray(raw.baibaiBook.npcProfiles)) ? raw.baibaiBook.npcProfiles : [],
         hardFacts: (raw.baibaiBook && Array.isArray(raw.baibaiBook.hardFacts)) ? raw.baibaiBook.hardFacts : []
       }),
-      craftChecklist: Array.isArray(raw.craftChecklist) ? raw.craftChecklist : []
+      craftChecklist: Array.isArray(raw.craftChecklist) ? raw.craftChecklist : [],
+      _workbenchChanges: Array.isArray(raw._workbenchChanges) ? raw._workbenchChanges : []
     });
+    if (!Array.isArray(out.meta.pendingArchiveChapters)) out.meta.pendingArchiveChapters = [];
 
     if (Object.prototype.hasOwnProperty.call(raw, "protagonistState")) {
       out.protagonistState = Object.assign({}, cleanPs);
     }
     return out;
+  }
+
+  let wbBaseline = { outlines: {}, chessboardSig: "" };
+
+  function captureWorkbenchBaseline() {
+    const outlines = {};
+    (data.chapters || []).forEach((c, i) => {
+      const n = parseChNum(c.num || c.id) || (i + 1);
+      outlines[n] = (c.outline || c.summary || "").trim();
+    });
+    let cbSig = "";
+    try { cbSig = JSON.stringify(data.activeChessboard || {}); } catch (e) {}
+    wbBaseline = { outlines, chessboardSig: cbSig };
+  }
+
+  function findChapterByNum(chNum) {
+    if (!chNum) return null;
+    return (data.chapters || []).find((c, idx) => (parseChNum(c.num || c.id) || (idx + 1)) === chNum) || null;
+  }
+
+  function ensureAuthorRevision() {
+    if (!data.currentDraft.authorRevision || typeof data.currentDraft.authorRevision !== "object" || Array.isArray(data.currentDraft.authorRevision)) {
+      data.currentDraft.authorRevision = {
+        active: false, mode: "partial_plot", instruction: "", keepGuidance: "", cascadeChapters: 0, unlockHardPinned: false, updatedAt: ""
+      };
+    }
+    return data.currentDraft.authorRevision;
+  }
+
+  function ensurePendingArchiveList() {
+    if (!data.meta) data.meta = {};
+    if (!Array.isArray(data.meta.pendingArchiveChapters)) data.meta.pendingArchiveChapters = [];
+    return data.meta.pendingArchiveChapters;
+  }
+
+  function isChapterPendingArchive(chNum) {
+    if (!chNum) return false;
+    return ensurePendingArchiveList().some(x => parseChNum(x) === chNum);
+  }
+
+  function recordWorkbenchChange(entry) {
+    if (!Array.isArray(data._workbenchChanges)) data._workbenchChanges = [];
+    const nowIso = new Date().toISOString();
+    const chN = entry.chapter || parseChNum(data.currentDraft && data.currentDraft.num) || 0;
+    const type = entry.type || "outline_edit";
+    const existing = data._workbenchChanges.find(x => x && !x.consumedByAgent && x.type === type && Number(x.chapter || 0) === Number(chN));
+    if (existing) {
+      Object.assign(existing, entry, { chapter: chN, type, updatedAt: nowIso, consumedByAgent: false });
+    } else {
+      const stamp = nowIso.slice(0, 10).replace(/-/g, "");
+      data._workbenchChanges.push(Object.assign({
+        id: `WBC-${stamp}-${chN || "ALL"}-${Math.floor(Math.random() * 900 + 100)}`,
+        chapter: chN,
+        type,
+        summary: "",
+        beforeOutline: "",
+        afterOutline: "",
+        instruction: "",
+        mode: "",
+        cascadeChapters: 0,
+        updatedAt: nowIso,
+        consumedByAgent: false
+      }, entry));
+      if (data._workbenchChanges.length > 20) data._workbenchChanges = data._workbenchChanges.slice(-20);
+    }
+  }
+
+  function togglePendingArchive(chNum) {
+    if (!chNum) return false;
+    const list = ensurePendingArchiveList();
+    const idx = list.findIndex(x => parseChNum(x) === chNum);
+    const chObj = findChapterByNum(chNum);
+    let added = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      if (chObj) chObj.readyToArchive = false;
+    } else {
+      list.push(chNum);
+      list.sort((a, b) => (parseChNum(a) || 0) - (parseChNum(b) || 0));
+      if (chObj) {
+        chObj.readyToArchive = true;
+        if (parseChNum(data.currentDraft && data.currentDraft.num) === chNum && (data.currentDraft.content || "").trim()) {
+          chObj.content = data.currentDraft.content;
+          chObj.wordCount = data.currentDraft.content.replace(/\s/g, "").length;
+        }
+      }
+      recordWorkbenchChange({
+        chapter: chNum,
+        type: "ready_to_archive",
+        summary: `作者已确认第${chNum}章定稿，请新窗口优先收入《柏宝书》与现行棋盘`
+      });
+      added = true;
+    }
+    scheduleSave();
+    return added;
+  }
+
+  function getUnconsumedWorkbenchChanges() {
+    return (Array.isArray(data._workbenchChanges) ? data._workbenchChanges : []).filter(x => x && !x.consumedByAgent);
+  }
+
+  function buildAgentHandoffPrompt() {
+    const d = data.currentDraft || {};
+    const curN = parseChNum(d.num);
+    const arev = ensureAuthorRevision();
+    const wbc = getUnconsumedWorkbenchChanges();
+    const rn = (d.reworkNotes && typeof d.reworkNotes === "object" && !Array.isArray(d.reworkNotes)) ? d.reworkNotes : {};
+    const rnKeys = Object.keys(rn);
+    const pend = ensurePendingArchiveList();
+    const modeLabelMap = {
+      style_only: "仅微调文风（不动剧情）",
+      partial_plot: "保留部分场次，重写指定剧情",
+      full_rewrite: "按新章纲整章重写",
+      cascade_outlines: "重排本章及后续章纲"
+    };
+    const parts = ["我刚在工作台更新并同步了 Google Drive 上的《散修生存指南_最新存档.json》，请先读取存档里的工作台未处理改动（跑 status）并按以下改动执行："];
+    if (arev.active) {
+      parts.push(`- 当前章（${d.num || "本章"}《${d.title || ""}》）模式：【${modeLabelMap[arev.mode] || arev.mode}】${arev.instruction ? "；具体要求：" + arev.instruction : ""}${arev.keepGuidance ? "；需保留：" + arev.keepGuidance : ""}${arev.cascadeChapters ? "；并顺带联动重排后续 " + arev.cascadeChapters + " 章细纲" : ""}`);
+    }
+    if (wbc.length) {
+      parts.push(`- 工作台改动记录（${wbc.length}条）：` + wbc.slice(-5).map(x => x.summary || `第${x.chapter}章变动`).join("；"));
+    }
+    if (rnKeys.length) {
+      parts.push(`- 正文勾选了 ${rnKeys.length} 处段落返工批注（${rnKeys.join("/")}），请一并处理`);
+    }
+    if (pend.length) {
+      parts.push(`- 第 ${pend.join("、")} 章我已确认定稿，请先归档入《柏宝书》并更新现行棋盘`);
+    }
+    if (parts.length === 1) {
+      parts.push(`- 当前停在 ${d.num || "当前章"}《${d.title || ""}》，请读取最新章纲与正文状态继续。`);
+    }
+    return parts.join("\n");
   }
 
   function initDefaultOpenUnits() {
@@ -1579,6 +1812,7 @@ textarea {
     uiState.leafOpenUnits = {};
     if (chUnits > 0) uiState.chapOpenUnits[chUnits - 1] = true;
     if (lvUnits > 0) uiState.leafOpenUnits[lvUnits - 1] = true;
+    captureWorkbenchBaseline();
   }
 
   async function persistArchiveNow() {
@@ -1952,7 +2186,13 @@ textarea {
     });
     root.querySelectorAll("[data-facf]").forEach(el => {
       el.addEventListener("input", () => {
-        ensureChessboard().factions[Number(el.dataset.facidx)][el.dataset.facf] = el.value;
+        const fac = ensureChessboard().factions[Number(el.dataset.facidx)];
+        fac[el.dataset.facf] = el.value;
+        recordWorkbenchChange({
+          chapter: parseChNum(data.currentDraft && data.currentDraft.num) || ensureChessboard().asOfChapter || 0,
+          type: "chessboard_edit",
+          summary: `调整了现行棋盘势力「${fac.name || "未命名"}」的动向/盲区`
+        });
         scheduleSave();
       });
     });
@@ -2426,12 +2666,15 @@ textarea {
                 title: ch.title || "",
                 chapterTitle: ch.title || "",
                 status: ch.content ? "精修中" : "待动笔",
-                notes: ch.outline || ch.summary || "",
+                notes: "",
                 content: ch.content || "",
                 pinnedSpans: { hardPinned: [], softPinned: [] },
                 provenance: [],
                 selectedMicroCards: [],
-                reworkNotes: {}
+                reworkNotes: {},
+                authorRevision: {
+                  active: false, mode: "partial_plot", instruction: "", keepGuidance: "", cascadeChapters: 0, unlockHardPinned: false, updatedAt: ""
+                }
               };
               scheduleSave();
               activeTab = "draft";
@@ -2444,8 +2687,38 @@ textarea {
       });
       listEl.querySelectorAll("[data-chfield]").forEach(el => {
         el.addEventListener("input", () => {
-          data.chapters[Number(el.dataset.chidx)][el.dataset.chfield] = el.value;
+          const idx = Number(el.dataset.chidx);
+          const fld = el.dataset.chfield;
+          const chObj = data.chapters[idx];
+          const prevOutline = (chObj.outline || chObj.summary || "").trim();
+          chObj[fld] = el.value;
+          if (fld === "outline") {
+            if (!chObj.summary || chObj.summary.trim() === prevOutline) chObj.summary = el.value;
+          } else if (fld === "summary" && !chObj.outline) {
+            chObj.outline = el.value;
+          }
+          const chN = parseChNum(chObj.num || chObj.id) || (idx + 1);
+          if (fld === "outline" || fld === "summary" || fld === "infoGap" || fld === "cost" || fld === "hook" || fld === "title") {
+            const baseOut = wbBaseline.outlines[chN] || "";
+            const newOut = (chObj.outline || chObj.summary || "").trim();
+            recordWorkbenchChange({
+              chapter: chN,
+              type: "outline_edit",
+              summary: `修改了第${chN}章《${chObj.title || ""}》的${fld === "outline" || fld === "summary" ? "章纲" : fld}`,
+              beforeOutline: baseOut,
+              afterOutline: newOut
+            });
+          }
           scheduleSave();
+        });
+      });
+      listEl.querySelectorAll("[data-toggle-arch]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const chN = Number(btn.dataset.toggleArch);
+          const added = togglePendingArchive(chN);
+          updateChapList();
+          showToast(added ? `已标记第${chN}章为「定稿待归档」（同步后新窗口将自动收入柏宝书）` : `已取消第${chN}章的待归档标记`);
         });
       });
       listEl.querySelectorAll("[data-del-ch]").forEach(btn => {
@@ -2494,7 +2767,11 @@ textarea {
   function renderChapterCard(ch, idx) {
     const isOpen = !!uiState.chapExpandedItems[idx];
     const written = isChapterWritten(ch);
+    const chN = parseChNum(ch.num || ch.id) || (idx + 1);
+    const pendingArch = !written && isChapterPendingArchive(chN);
     const wc = ch.wordCount || ((ch.content || "").replace(/\s/g, "").length);
+    const mainOutline = (ch.outline !== undefined && ch.outline !== "") ? ch.outline : (ch.summary || "");
+    const hasDiffSummary = Boolean(ch.summary && ch.outline && ch.summary.trim() !== ch.outline.trim());
     return `
       <div class="item-card">
         <div class="item-head" data-toggle-ch="${idx}">
@@ -2502,10 +2779,11 @@ textarea {
             <div class="item-head-title">
               <span>${escapeHtml(ch.num || ("第" + (idx + 1) + "章"))} ${ch.title ? "《" + escapeHtml(ch.title) + "》" : ""}</span>
               <span class="badge ${written ? "badge-jade" : "badge-gold"}">${written ? "已定稿" : escapeHtml(ch.status || "细纲待写")}</span>
+              ${pendingArch ? `<span class="badge badge-jade">📦 待AI归档</span>` : ""}
               ${wc > 0 ? `<span class="badge badge-primary">${wc}字</span>` : ""}
               ${ch.craftTag ? `<span class="badge badge-blue">${escapeHtml(ch.craftTag)}</span>` : ""}
             </div>
-            <div class="item-summary-preview">${escapeHtml(ch.summary || ch.outline || "点击展开编辑本章细纲")}</div>
+            <div class="item-summary-preview">${escapeHtml(mainOutline || "点击展开编辑本章细纲")}</div>
           </div>
           <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
             ${written ? `<button class="btn btn-sm" data-read-ch="${idx}" title="阅读本章正文">📖 正文</button>` : `<button class="btn btn-primary btn-sm" data-load-draft="${idx}" title="载入本章细纲到正文区开写">✍️ 开写</button>`}
@@ -2518,8 +2796,8 @@ textarea {
               <div class="field"><label>章号</label><input type="text" data-chidx="${idx}" data-chfield="num" value="${escapeHtml(ch.num)}"></div>
               <div class="field"><label>章节名</label><input type="text" data-chidx="${idx}" data-chfield="title" value="${escapeHtml(ch.title)}"></div>
             </div>
-            <div class="field"><label>单章核心摘要</label><textarea data-chidx="${idx}" data-chfield="summary">${escapeHtml(ch.summary)}</textarea></div>
-            ${ch.outline !== undefined ? `<div class="field"><label>详细三折章纲（outline）</label><textarea style="min-height:100px;" data-chidx="${idx}" data-chfield="outline">${escapeHtml(ch.outline)}</textarea></div>` : ""}
+            <div class="field"><label>📌 本章细纲与剧情走向（单一真相源 · 自动与当前正文区及新 AI 窗口同步）</label><textarea style="min-height:110px;" data-chidx="${idx}" data-chfield="outline">${escapeHtml(mainOutline)}</textarea></div>
+            ${hasDiffSummary ? `<details style="margin-bottom:8px;font-size:12.5px;"><summary style="cursor:pointer;color:var(--text-muted);">查看旧版核心摘要（与上方主细纲不同）</summary><div class="field" style="margin-top:6px;"><textarea data-chidx="${idx}" data-chfield="summary">${escapeHtml(ch.summary)}</textarea></div></details>` : ""}
             <div class="field"><label>信息差（角色间 / 读者间）</label><textarea data-chidx="${idx}" data-chfield="infoGap">${escapeHtml(ch.infoGap)}</textarea></div>
             <div class="field"><label>主角代价与新压力</label><textarea data-chidx="${idx}" data-chfield="cost">${escapeHtml(ch.cost)}</textarea></div>
             <div class="grid-2">
@@ -2527,9 +2805,10 @@ textarea {
               <div class="field"><label>技法亮点标签</label><input type="text" data-chidx="${idx}" data-chfield="craftTag" value="${escapeHtml(ch.craftTag)}"></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px;">
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${written ? `<button class="btn btn-sm" data-read-ch="${idx}">📖 阅读全文</button>` : ""}
                 <button class="btn btn-sm" data-load-draft="${idx}">✍️ 载入到当前正文区</button>
+                ${(!written && wc > 0) ? `<button class="btn btn-sm ${pendingArch ? "btn-archive-ready" : ""}" data-toggle-arch="${chN}">${pendingArch ? "✅ 已标定稿（点此取消）" : "📦 确认定稿待AI归档"}</button>` : ""}
               </div>
               <button class="btn btn-danger btn-sm" data-del-ch="${idx}">删除此章</button>
             </div>
@@ -2969,9 +3248,12 @@ textarea {
     const paras = (text || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
     const avg = paras.length ? (clean.length / paras.length) : 0;
 
+    const V4_SP_RE = /挑眉|眯起眼|冷笑|轻笑|冷哼|唇角|嘴角|指尖|喉结|瞳孔|脚步一顿|呼吸一滞|神色微变|眉头一皱|目光一凝|压低嗓音|说罢|话音未落|下一刻|几乎同时/g;
     let dlgParas = 0;
     let bareDlgParas = 0;
     let long40Paras = 0;
+    let screenplayCount = 0;
+    let colonCount = 0;
     let bareRun = 0;
     const bareRuns = [];
     const aiHits = [];
@@ -2989,6 +3271,10 @@ textarea {
     paras.forEach((p, i) => {
       const pid = "P" + String(i + 1).padStart(3, "0");
       if (p.length >= 40) long40Paras++;
+      const spM = p.match(V4_SP_RE);
+      if (spM) screenplayCount += spM.length;
+      const coM = p.match(/：“/g);
+      if (coM) colonCount += coM.length;
       const hasQuote = /[“”"「」]/.test(p);
       const isBare = p.startsWith("“") && p.endsWith("”") && (p.match(/“/g) || []).length === 1;
       if (hasQuote) dlgParas++;
@@ -3027,6 +3313,8 @@ textarea {
       dlgParas,
       bareRatio: bareRatio.toFixed(1),
       longRatio: longRatio.toFixed(1),
+      screenplayCount,
+      colonCount,
       bareRuns,
       aiHits,
       physicalHits,
@@ -3297,28 +3585,64 @@ textarea {
   function buildDraftPackForWindowA() {
     const d = data.currentDraft || {};
     const curN = parseChNum(d.num) || (data.chapters.filter(c => isChapterWritten(c)).length + 1);
+    // 包含「草稿待审」在内的所有已有正文前两章，彻底避免跳章断档！
     const prevChs = (data.chapters || [])
       .filter(c => {
         const n = parseChNum(c.num || c.id);
-        return n && n < curN && isChapterWritten(c);
+        return n && n < curN && Boolean((c.content || "").trim());
       })
       .sort((a, b) => (parseChNum(b.num || b.id) || 0) - (parseChNum(a.num || a.id) || 0))
       .slice(0, 2)
       .reverse();
 
-    const chObj = (data.chapters || []).find(c => parseChNum(c.num || c.id) === curN);
-    const bone = (d.notes || (chObj && (chObj.outline || chObj.summary)) || "").trim();
+    const chObj = findChapterByNum(curN);
+    const mainOutline = ((chObj && (chObj.outline || chObj.summary)) || "").trim();
+    const extraNotes = (d.notes || "").trim();
+    const bone = mainOutline || extraNotes;
+    const arev = ensureAuthorRevision();
     const ps = (data.baibaiBook && data.baibaiBook.protagonistState) || {};
-    const probeText = `${d.title || ""} ${bone}`;
+    const probeText = `${d.title || ""} ${bone} ${arev.instruction || ""} ${(chObj && chObj.infoGap) || ""}`;
     const activeChars = (data.characters || []).filter(c => c.name && (c.name === "梁邑" || probeText.includes(c.name))).slice(0, 8);
+    const npcProfiles = (data.baibaiBook && Array.isArray(data.baibaiBook.npcProfiles)) ? data.baibaiBook.npcProfiles : [];
+    const activeNpcs = npcProfiles.filter(np => np.name && probeText.includes(np.name)).slice(0, 8);
+    const factions = (data.activeChessboard && Array.isArray(data.activeChessboard.factions)) ? data.activeChessboard.factions : [];
+    const relevantFactions = factions.filter(fc => {
+      const fName = String(fc.name || "");
+      return fName && (probeText.includes(fName.slice(0, 2)) || activeChars.some(c => fName.includes(c.name)));
+    }).slice(0, 4);
+    const sealedKws = [];
+    (data.foreshadows || []).forEach(f => {
+      if ((f.status || "").includes("封印") && Array.isArray(f.sealedKeywords)) {
+        f.sealedKeywords.forEach(kw => { if (kw && kw.trim()) sealedKws.push(kw.trim()); });
+      }
+    });
     const hardFacts = ((data.baibaiBook && data.baibaiBook.hardFacts) || []).slice(0, 12);
 
     const lines = [];
     lines.push(`【窗口 A 任务：写第 ${curN} 章《${d.title || (chObj && chObj.title) || "待定"}》剧情粗稿】`);
-    lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 用对标书专门洗词）。");
+    lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 用《望长天》+《散修第一卷》专门洗词）。");
+    if (arev.active && (arev.instruction || arev.keepGuidance || arev.mode === "full_rewrite")) {
+      const modeMap = {
+        style_only: "仅微调文风",
+        partial_plot: "保留部分场次，重写指定剧情",
+        full_rewrite: "按最新章纲整章推翻重写",
+        cascade_outlines: "重排本章及后续章纲"
+      };
+      lines.push("");
+      lines.push("【⚠️ 作者最新剧情改向指令（最高优先级，必须严格落实）】");
+      lines.push(`- 修订模式：${modeMap[arev.mode] || arev.mode}`);
+      if (arev.instruction) lines.push(`- 具体修改要求：${arev.instruction}`);
+      if (arev.keepGuidance) lines.push(`- 需保留的场次/桥段：${arev.keepGuidance}`);
+    }
     lines.push("");
-    lines.push("【本章骨纲 / 备忘】");
-    lines.push(bone || "（请先在工作台填写本章细纲/备忘）");
+    lines.push("【本章最新章纲（单一真相源）】");
+    lines.push(bone || "（请先在工作台填写本章细纲）");
+    if (chObj && chObj.infoGap) lines.push(`- 信息差边界：${chObj.infoGap}`);
+    if (chObj && chObj.cost) lines.push(`- 代价与新压力：${chObj.cost}`);
+    if (chObj && chObj.hook) lines.push(`- 章末钩子：${chObj.hook}`);
+    if (mainOutline && extraNotes && !extraNotes.includes("【第") && extraNotes !== mainOutline) {
+      lines.push(`- 补充备忘：${extraNotes}`);
+    }
     lines.push("");
     lines.push("【主角当前状态】");
     if (ps.locationAndPersona) lines.push(`- 位置与身份：${ps.locationAndPersona}`);
@@ -3333,16 +3657,36 @@ textarea {
         lines.push(`- ${c.name}（${c.role || ""}）：${(c.surfaceTag || "").slice(0, 120)}`);
       });
     }
-    if (hardFacts.length) {
+    if (activeNpcs.length) {
       lines.push("");
-      lines.push("【不可违背的硬事实】");
+      lines.push("【出场人物当前认知边界（严禁写穿信息差！）】");
+      activeNpcs.forEach(np => {
+        lines.push(`- ${np.name}｜当前状态：${np.status || ""}｜已知/不知：${String(np.knowledge || "").slice(-180)}`);
+      });
+    }
+    if (relevantFactions.length) {
+      lines.push("");
+      lines.push("【相关活跃势力意图与信息盲区】");
+      relevantFactions.forEach(fc => {
+        lines.push(`- ${fc.name}｜意图：${(fc.intent || "").slice(0, 100)}｜盲区：${(fc.blindspot || "").slice(0, 110)}`);
+      });
+    }
+    if (hardFacts.length || sealedKws.length) {
+      lines.push("");
+      lines.push("【不可违背的硬事实与封印禁词】");
       hardFacts.forEach(hf => lines.push(`- ${typeof hf === "string" ? hf : (hf.fact || hf.text || JSON.stringify(hf))}`));
+      if (sealedKws.length) lines.push(`- 🔒 封印期严禁提前出现专名：${[...new Set(sealedKws)].join(" / ")}`);
+    }
+    if (arev.active && arev.mode === "partial_plot" && (d.content || "").trim()) {
+      lines.push("");
+      lines.push("================ 当前旧稿参考（仅保留指定场次，按上方改向指令重写其余部分） ================");
+      lines.push(String(d.content || "").trim());
     }
     if (prevChs.length) {
       lines.push("");
       lines.push("================ 紧邻前两章正文（请无缝承接时间线与状态） ================");
       prevChs.forEach(pc => {
-        lines.push(`\n--- ${pc.num || ""} ${pc.title || ""} ---\n${String(pc.content || "").trim()}`);
+        lines.push(`\n--- ${pc.num || ""} ${pc.title || ""} [${pc.status || ""}] ---\n${String(pc.content || "").trim()}`);
       });
     }
     lines.push("\n================ 请现在开始直接输出本章纯净正文 ================");
@@ -3664,7 +4008,14 @@ textarea {
 
   function renderDraft(root) {
     const d = data.currentDraft;
-    if (!d.reworkNotes || typeof d.reworkNotes !== "object") d.reworkNotes = {};
+    if (!d.reworkNotes || typeof d.reworkNotes !== "object" || Array.isArray(d.reworkNotes)) d.reworkNotes = {};
+    const arev = ensureAuthorRevision();
+    const curN = parseChNum(d.num);
+    const curChObj = findChapterByNum(curN);
+    const isCurPendingArch = curN && !isChapterWritten(curChObj || {}) && isChapterPendingArchive(curN);
+    const wbcList = getUnconsumedWorkbenchChanges();
+    const rnCnt = Object.keys(d.reworkNotes).length;
+    const pendArchList = ensurePendingArchiveList();
     const imm = data._pipelineState && data._pipelineState.immersion;
     const microCards = Array.isArray(d.selectedMicroCards) ? d.selectedMicroCards : [];
     const radarInit = scanAiRadar(d.content);
@@ -3702,11 +4053,96 @@ textarea {
 
     const hideEditor = uiState.provOpen || uiState.radarOpen;
 
+    const hasPendingSignals = Boolean(arev.active || wbcList.length || rnCnt || pendArchList.length);
+    const pendingSummaryParts = [];
+    if (arev.active) pendingSummaryParts.push("🎯 剧情改向指令已激活");
+    if (wbcList.length) pendingSummaryParts.push(`📝 ${wbcList.length} 条章纲/棋盘改动`);
+    if (rnCnt) pendingSummaryParts.push(`📌 ${rnCnt} 处段落返工批注`);
+    if (pendArchList.length) pendingSummaryParts.push(`📦 第${pendArchList.join("、")}章待AI归档柏宝书`);
+
+    const pendingBannerHtml = hasPendingSignals ? `
+      <div class="pending-wb-banner">
+        <div><strong>🔔 待新 AI 窗口读取：</strong>${escapeHtml(pendingSummaryParts.join(" · "))}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="btnCopyHandoff" title="同步 Drive 后，把这句开场白发给新 AI 窗口即可立刻按改动执行">📋 复制新窗口告知句</button>
+          <button class="btn btn-sm" id="btnDismissWbc" title="仅清除本地提示标记（不改已写章纲）">清除待办标记</button>
+        </div>
+      </div>
+    ` : "";
+
+    const curOutlineVal = ((curChObj && (curChObj.outline || curChObj.summary)) || "").trim();
+    const plotModeDefs = [
+      ["style_only", "🟢 仅微调文风", ""],
+      ["partial_plot", "🟡 局部改剧情（保部分场次）", ""],
+      ["full_rewrite", "🔴 按新章纲整章重写", "mode-danger"],
+      ["cascade_outlines", "🧭 联动重排后续章纲", ""]
+    ];
+    const plotConsoleHtml = `
+      <div class="plot-console ${arev.active ? "is-active" : ""}">
+        <div class="plot-console-head" id="btnTogglePlotConsole">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>📌 本章章纲 & 剧情走向改稿台</strong>
+            ${arev.active ? `<span class="badge badge-primary">改向指令已激活 · 同步后新窗口优先执行</span>` : `<span style="font-size:12px;color:var(--text-muted);">在此直改本章细纲或指定重写要求，自动同步回第4页与云盘</span>`}
+          </div>
+          <span style="font-size:12px;color:var(--text-muted);">${uiState.plotConsoleOpen ? "收起 ▲" : "展开改剧情 ▼"}</span>
+        </div>
+        <div class="plot-console-body ${uiState.plotConsoleOpen ? "" : "hidden"}" id="plotConsoleBody">
+          <div class="field" style="margin-bottom:0;">
+            <label>本章主章纲 / 剧情走向（单一真相源 · 修改直接同步到【4. 章节与正文】与窗口 A）</label>
+            <textarea id="draftOutlineMain" style="min-height:96px;" placeholder="直接在这里改当前章节的场次与剧情走向，同步 Drive 后新开的 AI 窗口会自动识别改动...">${escapeHtml(curOutlineVal)}</textarea>
+          </div>
+          <details ${uiState.plotMetaFieldsOpen ? "open" : ""} id="plotMetaDetails" style="font-size:12.5px;">
+            <summary style="cursor:pointer;color:var(--text-muted);margin-bottom:6px;">展开编辑本章信息差 / 代价 / 章尾钩子（同步回第4页）</summary>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field"><label>信息差</label><textarea id="draftChInfoGap" style="min-height:56px;">${escapeHtml((curChObj && curChObj.infoGap) || "")}</textarea></div>
+              <div class="field"><label>主角代价与新压力</label><textarea id="draftChCost" style="min-height:56px;">${escapeHtml((curChObj && curChObj.cost) || "")}</textarea></div>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label>章末悬念钩子</label><input type="text" id="draftChHook" value="${escapeHtml((curChObj && curChObj.hook) || "")}"></div>
+          </details>
+          <div style="border-top:1px dashed var(--border);padding-top:9px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="chkRevActive" ${arev.active ? "checked" : ""}>
+                🎯 启用本轮剧情改向指令（同步 Drive 后，新 AI 窗口开机第一步自动按此修改）
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="chkRevUnlockPin" ${arev.unlockHardPinned ? "checked" : ""}>
+                允许解除旧版锁定句（大改剧情不报错）
+              </label>
+            </div>
+            <div class="mode-pills">
+              ${plotModeDefs.map(([mKey, mLbl, mCls]) => `<button type="button" class="mode-pill ${mCls} ${arev.mode === mKey ? "active" : ""}" data-rev-mode="${mKey}">${mLbl}</button>`).join("")}
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>给新 AI 窗口的大白话修改要求（不满意哪段、想往哪改直接写）</label>
+              <textarea id="revInstruction" style="min-height:66px;" placeholder="例：场1茶寮戏不错保留；场2别让李青直接破境，改成先在京郊遇到暗哨试探，把压迫感拉足...">${escapeHtml(arev.instruction || "")}</textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;">
+                <label>想保留的场次/桥段（可选）</label>
+                <input type="text" id="revKeepGuidance" placeholder="例：保留前18段茶寮舆论戏" value="${escapeHtml(arev.keepGuidance || "")}">
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>是否联动重排后续章纲</label>
+                <select id="revCascadeSel" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+                  <option value="0" ${Number(arev.cascadeChapters || 0) === 0 ? "selected" : ""}>只改当前章，不动后续细纲</option>
+                  <option value="2" ${Number(arev.cascadeChapters) === 2 ? "selected" : ""}>顺带对齐后续 2 章细纲</option>
+                  <option value="3" ${Number(arev.cascadeChapters) === 3 ? "selected" : ""}>顺带对齐后续 3 章细纲</option>
+                  <option value="5" ${Number(arev.cascadeChapters) === 5 ? "selected" : ""}>顺带对齐后续 5 章细纲</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
     root.innerHTML = `
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">当前编辑章节</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${curN && !isChapterWritten(curChObj || {}) ? `<button class="btn btn-sm ${isCurPendingArch ? "btn-archive-ready" : ""}" id="btnToggleDraftArchive" title="满意后点此标记并同步 Drive，新 AI 窗口进来会自动把本章收入《柏宝书》与现行棋盘">${isCurPendingArch ? "✅ 已标定稿（待AI归档）" : "📦 确认定稿待归档"}</button>` : ""}
             <button class="btn btn-sm ${uiState.radarOpen ? "btn-radar-active" : ""}" id="btnToggleRadar">${uiState.radarOpen ? "✏️ 返回纯净编辑" : (radarInit.totalHits ? `📡 AI味雷达 (${radarInit.totalHits})` : "📡 AI味雷达 ✅")}</button>
             <button class="btn btn-sm ${uiState.provOpen ? "btn-lens-active" : ""}" id="btnToggleProvenance">${uiState.provOpen ? "✏️ 返回纯净编辑" : "🔍 溯源透视"}</button>
             <button class="btn btn-sm" id="btnOpenSnaps">🕒 本地快照</button>
@@ -3714,6 +4150,8 @@ textarea {
             <button class="btn btn-danger btn-sm" id="btnClearDraft">🧹 清空开新章</button>
           </div>
         </div>
+
+        ${pendingBannerHtml}
 
         <div class="wash-bar">
           <div class="wash-bar-row">
@@ -3743,12 +4181,15 @@ textarea {
           </div>
         </div>
 
+        ${plotConsoleHtml}
         <div class="grid-2">
           <div class="field"><label>当前章号</label><input type="text" data-dfield="num" value="${escapeHtml(d.num)}"></div>
-          <div class="field"><label>章节标题（自动同步 chapterTitle）</label><input type="text" data-dfield="title" value="${escapeHtml(d.title)}"></div>
+          <div class="field"><label>章节标题（自动同步 chapterTitle 与第4页章名）</label><input type="text" data-dfield="title" value="${escapeHtml(d.title)}"></div>
         </div>
-        <div class="field"><label>状态</label><input type="text" data-dfield="status" value="${escapeHtml(d.status)}"></div>
-        <div class="field"><label>章前三折微节拍与备忘</label><textarea data-dfield="notes">${escapeHtml(d.notes)}</textarea></div>
+        <div class="grid-2">
+          <div class="field"><label>状态</label><input type="text" data-dfield="status" value="${escapeHtml(d.status)}"></div>
+          <div class="field"><label>引擎回执 / 零碎备忘（不再覆盖主章纲）</label><input type="text" data-dfield="notes" value="${escapeHtml((d.notes || "").replace(/\n+/g, " "))}"></div>
+        </div>
         ${immBarHtml}
         <div class="stats-bar" id="draftStats"></div>
         <div id="telemetryDetails" class="hidden" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;line-height:1.6;"></div>
@@ -3764,15 +4205,19 @@ textarea {
     function refreshTelemetry() {
       const s = calcDraftTelemetry(data.currentDraft.content);
       const bareWarn = s.dlgParas >= 5 && Number(s.bareRatio) > 78;
-      const longWarn = s.paras >= 10 && Number(s.longRatio) < 14;
+      const longWarn = s.paras >= 10 && Number(s.longRatio) < 16;
+      const spWarn = s.screenplayCount > 4;
+      const colonWarn = s.colonCount > 8;
       const redCnt = s.sealedHits.length + s.physicalHits.length;
-      const warnCnt = s.aiHits.length + s.bareRuns.length;
+      const warnCnt = s.aiHits.length + s.bareRuns.length + (spWarn ? 1 : 0) + (colonWarn ? 1 : 0) + (longWarn ? 1 : 0);
 
       document.getElementById("draftStats").innerHTML = `
-        <span class="stat-chip">字数 <strong>${s.chars}</strong>（均~2174）</span>
-        <span class="stat-chip">段落 <strong>${s.paras}</strong> · 均长 <strong>${s.avg}</strong>（指纹26.7）</span>
-        <span class="stat-chip ${bareWarn ? "warn" : ""}" title="引擎目标 60%–75%">裸对话 <strong>${s.bareRatio}%</strong></span>
-        <span class="stat-chip ${longWarn ? "warn" : ""}" title="引擎目标 15%–22%">40字+长段 <strong>${s.longRatio}%</strong></span>
+        <span class="stat-chip">字数 <strong>${s.chars}</strong>（均~2200）</span>
+        <span class="stat-chip">段落 <strong>${s.paras}</strong> · 均长 <strong>${s.avg}</strong></span>
+        <span class="stat-chip ${spWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≤ 4 次">剧本词 <strong>${s.screenplayCount}</strong>/4</span>
+        <span class="stat-chip ${colonWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≤ 8 次">冒号对话 <strong>${s.colonCount}</strong>/8</span>
+        <span class="stat-chip ${longWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≥ 16%">40字+长段 <strong>${s.longRatio}%</strong></span>
+        <span class="stat-chip ${bareWarn ? "warn" : ""}" title="参考区间 55%–78%">裸对话 <strong>${s.bareRatio}%</strong></span>
         <button class="stat-chip ${redCnt ? "danger" : warnCnt ? "warn" : "ok"}" style="cursor:pointer;" id="btnToggleTel">
           ${redCnt ? `🔴 硬红线 ${redCnt}` : warnCnt ? `🟡 节奏/AI提醒 ${warnCnt}` : "✅ 实时体检全绿"}
         </button>
@@ -3782,10 +4227,12 @@ textarea {
       const lines = [];
       if (s.sealedHits.length) lines.push(`<div style="color:var(--accent);"><strong>🔴 封印禁词触雷：</strong>${escapeHtml(s.sealedHits.join("；"))}</div>`);
       if (s.physicalHits.length) lines.push(`<div style="color:var(--accent);"><strong>🔴 人物生理硬约束：</strong>${escapeHtml(s.physicalHits.join("；"))}</div>`);
+      if (spWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 现代剧本微动作词偏多 (${s.screenplayCount} 次 &gt; 4)：</strong>挑眉/冷笑/眯眼/指尖等建议点【📡 AI味雷达】精简。</div>`);
+      if (colonWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 冒号对话 ：“ 偏多 (${s.colonCount} 次 &gt; 8)：</strong>可改成纯裸对话拉扯或朴素动作接台词。</div>`);
       if (s.aiHits.length) lines.push(`<div style="color:var(--warn);"><strong>🟡 AI 套词/心理概括：</strong>${escapeHtml(s.aiHits.join("；"))}</div>`);
       if (s.bareRuns.length) lines.push(`<div style="color:var(--warn);"><strong>🟡 连续 4+ 段纯裸对话：</strong>${escapeHtml(s.bareRuns.join("；"))}</div>`);
       if (bareWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 纯裸对话偏高 (${s.bareRatio}% &gt; 78%)：</strong>可将部分动作提示语与台词合并同段。</div>`);
-      if (longWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 40字以上长段偏低 (${s.longRatio}% &lt; 14%)：</strong>可揉合同镜头碎段，恢复呼吸感。</div>`);
+      if (longWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 40字以上长段偏低 (${s.longRatio}% &lt; 16%)：</strong>可揉合同镜头碎段，恢复原著流畅呼吸感。</div>`);
       if (!lines.length) lines.push(`<div style="color:var(--jade);">当前正文未检出封印禁词、残缺越界、AI 高频套词或连续裸对话堆积。</div>`);
       telBox.innerHTML = lines.join("");
       telBox.classList.toggle("hidden", !uiState.telemetryOpen);
@@ -3815,11 +4262,165 @@ textarea {
       btn.addEventListener("click", () => openChapterReaderByNum(Number(btn.dataset.immCh)));
     });
 
+    const btnCopyHandoff = document.getElementById("btnCopyHandoff");
+    if (btnCopyHandoff) {
+      btnCopyHandoff.addEventListener("click", () => {
+        copyTextToClipboard(buildAgentHandoffPrompt(), "已复制新窗口告知句！点右上角同步 Drive 后发给新 AI 窗口即可");
+      });
+    }
+    const btnDismissWbc = document.getElementById("btnDismissWbc");
+    if (btnDismissWbc) {
+      btnDismissWbc.addEventListener("click", () => {
+        (data._workbenchChanges || []).forEach(x => { if (x) x.consumedByAgent = true; });
+        ensureAuthorRevision().active = false;
+        scheduleSave();
+        renderDraft(root);
+        showToast("已清除待办提示标记");
+      });
+    }
+    const btnToggleArchDraft = document.getElementById("btnToggleDraftArchive");
+    if (btnToggleArchDraft) {
+      btnToggleArchDraft.addEventListener("click", () => {
+        const added = togglePendingArchive(curN);
+        renderDraft(root);
+        showToast(added ? `已标记第${curN}章为「定稿待归档」（同步 Drive 后新 AI 窗口会自动收入柏宝书）` : `已取消第${curN}章的待归档标记`);
+      });
+    }
+    const btnTogglePC = document.getElementById("btnTogglePlotConsole");
+    if (btnTogglePC) {
+      btnTogglePC.addEventListener("click", () => {
+        uiState.plotConsoleOpen = !uiState.plotConsoleOpen;
+        renderDraft(root);
+      });
+    }
+    const plotMetaDet = document.getElementById("plotMetaDetails");
+    if (plotMetaDet) {
+      plotMetaDet.addEventListener("toggle", () => { uiState.plotMetaFieldsOpen = plotMetaDet.open; });
+    }
+    function ensureCurrentChapterSlot() {
+      let slot = findChapterByNum(parseChNum(data.currentDraft.num));
+      if (!slot && parseChNum(data.currentDraft.num)) {
+        const n = parseChNum(data.currentDraft.num);
+        slot = {
+          id: "ch-" + n, num: `第${n}章`, title: data.currentDraft.title || "",
+          status: data.currentDraft.status || "草稿待审", summary: "", outline: "", infoGap: "", cost: "", hook: "", craftTag: "", content: data.currentDraft.content || "", wordCount: 0
+        };
+        data.chapters.push(slot);
+      }
+      return slot;
+    }
+    const draftOutlineEl = document.getElementById("draftOutlineMain");
+    if (draftOutlineEl) {
+      draftOutlineEl.addEventListener("input", () => {
+        const slot = ensureCurrentChapterSlot();
+        const chN = parseChNum(data.currentDraft.num);
+        if (slot) {
+          const prevO = (slot.outline || slot.summary || "").trim();
+          slot.outline = draftOutlineEl.value;
+          if (!slot.summary || slot.summary.trim() === prevO) slot.summary = draftOutlineEl.value;
+        }
+        recordWorkbenchChange({
+          chapter: chN,
+          type: "outline_edit",
+          summary: `在正文区修改了第${chN || "?"}章《${data.currentDraft.title || ""}》章纲`,
+          beforeOutline: wbBaseline.outlines[chN] || "",
+          afterOutline: draftOutlineEl.value.trim()
+        });
+        scheduleSave();
+      });
+    }
+    [["draftChInfoGap", "infoGap"], ["draftChCost", "cost"], ["draftChHook", "hook"]].forEach(([eid, fld]) => {
+      const el = document.getElementById(eid);
+      if (el) {
+        el.addEventListener("input", () => {
+          const slot = ensureCurrentChapterSlot();
+          if (slot) slot[fld] = el.value;
+          recordWorkbenchChange({
+            chapter: parseChNum(data.currentDraft.num),
+            type: "outline_edit",
+            summary: `更新了第${parseChNum(data.currentDraft.num) || "?"}章的${fld === "infoGap" ? "信息差" : fld === "cost" ? "代价" : "章末钩子"}`,
+            afterOutline: (slot && (slot.outline || slot.summary)) || ""
+          });
+          scheduleSave();
+        });
+      }
+    });
+    function syncAuthorRevChange() {
+      const rev = ensureAuthorRevision();
+      rev.updatedAt = new Date().toISOString();
+      if (rev.active) {
+        const chN = parseChNum(data.currentDraft.num);
+        recordWorkbenchChange({
+          chapter: chN,
+          type: "plot_directive",
+          summary: `提交了第${chN || "?"}章剧情改向指令（${rev.mode}）`,
+          mode: rev.mode,
+          instruction: rev.instruction,
+          cascadeChapters: Number(rev.cascadeChapters || 0),
+          afterOutline: (findChapterByNum(chN) && (findChapterByNum(chN).outline || findChapterByNum(chN).summary)) || ""
+        });
+      }
+      scheduleSave();
+    }
+    const chkRevActive = document.getElementById("chkRevActive");
+    if (chkRevActive) {
+      chkRevActive.addEventListener("change", () => {
+        ensureAuthorRevision().active = !!chkRevActive.checked;
+        syncAuthorRevChange();
+        renderDraft(root);
+      });
+    }
+    const chkRevUnlock = document.getElementById("chkRevUnlockPin");
+    if (chkRevUnlock) {
+      chkRevUnlock.addEventListener("change", () => {
+        ensureAuthorRevision().unlockHardPinned = !!chkRevUnlock.checked;
+        syncAuthorRevChange();
+      });
+    }
+    root.querySelectorAll("[data-rev-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rev = ensureAuthorRevision();
+        rev.mode = btn.dataset.revMode;
+        rev.active = true;
+        if (rev.mode === "full_rewrite") rev.unlockHardPinned = true;
+        if (rev.mode === "cascade_outlines" && !Number(rev.cascadeChapters)) rev.cascadeChapters = 3;
+        syncAuthorRevChange();
+        renderDraft(root);
+      });
+    });
+    const revInstrEl = document.getElementById("revInstruction");
+    if (revInstrEl) {
+      revInstrEl.addEventListener("input", () => {
+        const rev = ensureAuthorRevision();
+        rev.instruction = revInstrEl.value;
+        if (revInstrEl.value.trim() && !rev.active) rev.active = true;
+        syncAuthorRevChange();
+      });
+    }
+    const revKeepEl = document.getElementById("revKeepGuidance");
+    if (revKeepEl) {
+      revKeepEl.addEventListener("input", () => {
+        ensureAuthorRevision().keepGuidance = revKeepEl.value;
+        syncAuthorRevChange();
+      });
+    }
+    const revCascEl = document.getElementById("revCascadeSel");
+    if (revCascEl) {
+      revCascEl.addEventListener("change", () => {
+        ensureAuthorRevision().cascadeChapters = Number(revCascEl.value || 0);
+        syncAuthorRevChange();
+      });
+    }
+
     root.querySelectorAll("[data-dfield]").forEach(el => {
       el.addEventListener("input", () => {
         const f = el.dataset.dfield;
         data.currentDraft[f] = el.value;
-        if (f === "title") data.currentDraft.chapterTitle = el.value;
+        if (f === "title") {
+          data.currentDraft.chapterTitle = el.value;
+          const slot = findChapterByNum(parseChNum(data.currentDraft.num));
+          if (slot) slot.title = el.value;
+        }
         scheduleSave();
       });
     });
@@ -3843,7 +4444,7 @@ textarea {
     }
 
     function ensureReworkNotes() {
-      if (!data.currentDraft.reworkNotes || typeof data.currentDraft.reworkNotes !== "object") {
+      if (!data.currentDraft.reworkNotes || typeof data.currentDraft.reworkNotes !== "object" || Array.isArray(data.currentDraft.reworkNotes)) {
         data.currentDraft.reworkNotes = {};
       }
       return data.currentDraft.reworkNotes;
@@ -3863,7 +4464,7 @@ textarea {
         if (matched) return Object.assign({}, matched, { pid, text: p, length: p.length });
 
         const reasons = [];
-        if (p.length > 36) reasons.push(`段长超36字(${p.length}字)`);
+        if (p.length > 78) reasons.push(`单段过长超78字(${p.length}字)`);
         const mr = p.match(riskRe);
         if (mr) reasons.push(`含心理/转折词:${mr[0]}`);
         if (reasons.length) {
@@ -4081,7 +4682,7 @@ textarea {
     function renderRadarLens() {
       const wrap = document.getElementById("radarLensWrap");
       const res = scanAiRadar(data.currentDraft.content);
-      const colonWarn = res.inlineColons > 6;
+      const colonWarn = res.inlineColons > 8;
       const shownRows = uiState.radarOnlyFlagged ? res.rows.filter(r => r.hits.length || r.runWarn) : res.rows;
 
       const btnR = document.getElementById("btnToggleRadar");
@@ -4096,7 +4697,7 @@ textarea {
             <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
               <span class="stat-chip ${res.totalRed ? "danger" : "ok"}">🔴 红线禁词/穿帮 ${res.totalRed}</span>
               <span class="stat-chip ${res.totalWarn ? "warn" : "ok"}">🟠 AI套词/分数词/定语 ${res.totalWarn}</span>
-              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">行内冒号 ：“ ${res.inlineColons} 次（目标 ≤6）</span>
+              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">行内冒号 ：“ ${res.inlineColons} 次（目标 ≤8）</span>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -4280,12 +4881,15 @@ textarea {
             title: nextChObj ? (nextChObj.title || "") : "",
             chapterTitle: nextChObj ? (nextChObj.title || "") : "",
             status: "待动笔",
-            notes: nextChObj ? (nextChObj.outline || nextChObj.summary || "") : "",
+            notes: "",
             content: "",
             pinnedSpans: { hardPinned: [], softPinned: [] },
             provenance: [],
             selectedMicroCards: [],
-            reworkNotes: {}
+            reworkNotes: {},
+            authorRevision: {
+              active: false, mode: "partial_plot", instruction: "", keepGuidance: "", cascadeChapters: 0, unlockHardPinned: false, updatedAt: ""
+            }
           };
           uiState.provOpen = false;
           uiState.radarOpen = false;
@@ -5070,6 +5674,13 @@ textarea {
     if (patch._agentBoot && typeof patch._agentBoot === "object") {
       data._agentBoot = patch._agentBoot;
     }
+    if (patch.benchmarkStyleKit && typeof patch.benchmarkStyleKit === "object") {
+      data.benchmarkStyleKit = Object.assign({}, data.benchmarkStyleKit || {}, patch.benchmarkStyleKit);
+      stats.push("对标词表");
+    }
+    if (Array.isArray(patch._workbenchChanges)) {
+      data._workbenchChanges = patch._workbenchChanges;
+    }
     if (patch.protagonistState && typeof patch.protagonistState === "object") {
       data.baibaiBook.protagonistState = Object.assign({}, data.baibaiBook.protagonistState, patch.protagonistState);
       syncDualProtagonistState(data);
@@ -5328,6 +5939,12 @@ textarea {
       else refreshDriveUi("正在存入 Google Drive...");
 
       syncDualProtagonistState(data);
+      if (data.currentDraft && (!data.currentDraft.reworkNotes || Array.isArray(data.currentDraft.reworkNotes))) {
+        data.currentDraft.reworkNotes = {};
+      }
+      data.meta = data.meta || {};
+      data.meta.updatedAt = new Date().toISOString();
+      data.meta.lastModifiedBy = "workbench";
       const jsonStr = JSON.stringify(data, null, 2);
       const resp = await fetch(driveCfg.scriptUrl.trim(), {
         method: "POST",
