@@ -769,7 +769,7 @@ textarea {
 
 .hidden { display: none !important; }
 
-/* ==================== v4.0 溯源透视镜 UI (修复夜间对比度 + 行内编辑) ==================== */
+/* ==================== v4.7 逐段精修 UI (含夜间对比度 + 行内编辑) ==================== */
 .prov-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1151,6 +1151,93 @@ textarea {
   color: #fff !important;
   border-color: var(--jade) !important;
 }
+.btn-diff-active {
+  background: var(--blue) !important;
+  color: #fff !important;
+  border-color: var(--blue) !important;
+}
+.diff-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+.diff-row {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 8px;
+}
+.diff-row.is-changed { border-left: 4px solid var(--blue); }
+.diff-row.is-deleted { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+.diff-row.is-added { border-left: 4px solid var(--jade); background: var(--jade-soft); }
+.diff-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.diff-inline-body {
+  font-size: 15px;
+  line-height: 1.82;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+.diff-del {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: line-through;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.diff-ins {
+  background: var(--jade-soft);
+  color: var(--jade);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.diff-raw-pair {
+  margin-top: 7px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.recipe-details {
+  border-top: 1px dashed var(--border);
+  padding-top: 6px;
+  font-size: 12.5px;
+}
+.recipe-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  user-select: none;
+}
+.recipe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+}
 
 @media (max-width: 560px) {
   .hide-xs { display: none; }
@@ -1471,6 +1558,7 @@ textarea {
         status: "待动笔",
         notes: "",
         content: "",
+        baseDraft: "",
         pinnedSpans: { hardPinned: [], softPinned: [] },
         provenance: [],
         selectedMicroCards: [],
@@ -1508,7 +1596,7 @@ textarea {
   }
 
   let data = createEmptyData();
-  let prefs = { theme: "light", pinEnabled: false };
+  let prefs = { theme: "light", pinEnabled: false, washPairwiseCount: "3", washRuleMode: "all" };
   let activeTab = "meta";
   let saveTimer = null;
   let confirmCallback = null;
@@ -1539,16 +1627,17 @@ textarea {
     editLogChapter: "all",
     editLogLimit: 30,
     checklistOpen: false,
-    provOpen: false,
-    provFilter: "all",
-    provEditingPid: null,
     radarOpen: false,
-    radarOnlyFlagged: false,
+    radarFilter: "all",
     radarEditingIdx: -1,
+    diffOpen: false,
+    diffOnlyChanged: true,
     washScene: "auto",
     washSource: "dual",
     washRange: "p1",
     washFullChapter: false,
+    washPairwiseCount: "3",
+    washRuleMode: "all",
     washQuery: "",
     washSearchBook: "all",
     washSearchTag: "all",
@@ -1631,6 +1720,7 @@ textarea {
     }
     if (!Array.isArray(mergedCd.pinnedSpans.hardPinned)) mergedCd.pinnedSpans.hardPinned = [];
     if (!Array.isArray(mergedCd.pinnedSpans.softPinned)) mergedCd.pinnedSpans.softPinned = [];
+    if (typeof mergedCd.baseDraft !== "string") mergedCd.baseDraft = "";
     if (!Array.isArray(mergedCd.provenance)) mergedCd.provenance = [];
     if (!Array.isArray(mergedCd.selectedMicroCards)) mergedCd.selectedMicroCards = [];
     if (!mergedCd.reworkNotes || typeof mergedCd.reworkNotes !== "object" || Array.isArray(mergedCd.reworkNotes)) mergedCd.reworkNotes = {};
@@ -2658,7 +2748,7 @@ textarea {
           const ch = data.chapters[idx];
           openConfirm(
             `载入 ${ch.num}《${ch.title}》到当前正文区`,
-            `系统会先自动为现有草稿保存一份本机快照，然后将当前正文区切换为「${ch.num}《${ch.title}》」并清空旧章的锁定句与溯源数据。确定继续？`,
+            `系统会先自动为现有草稿保存一份本机快照，然后将当前正文区切换为「${ch.num}《${ch.title}》」并清空旧章的锁定句与粗稿基准。确定继续？`,
             async () => {
               await saveDraftSnapshot(`载入${ch.num}前自动留底`);
               data.currentDraft = {
@@ -2668,6 +2758,7 @@ textarea {
                 status: ch.content ? "精修中" : "待动笔",
                 notes: "",
                 content: ch.content || "",
+                baseDraft: "",
                 pinnedSpans: { hardPinned: [], softPinned: [] },
                 provenance: [],
                 selectedMicroCards: [],
@@ -3621,6 +3712,10 @@ textarea {
     const lines = [];
     lines.push(`【窗口 A 任务：写第 ${curN} 章《${d.title || (chObj && chObj.title) || "待定"}》剧情粗稿】`);
     lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 用《望长天》+《散修第一卷》专门洗词）。");
+    lines.push("【3 条高频避雷（写粗稿时直接避开）】");
+    lines.push("1. 禁会计师报数与熟人打卡复述：聊灾情旧账用符合身份的概括话带过，别反复精准报“两百多万/八十万/五十万”；熟面孔再次出场别每次重新描写衣着外貌和断臂设定。");
+    lines.push("2. 禁大人物保姆式下令：杨玄礼等顶级上位者只点结果与底线，不事无巨细交代几十里布防细节。");
+    lines.push("3. 禁样板间转场：切场景直接落地点与人物动作，别每次堆砌“门窗紧闭、炭盆烧旺、香烟笔直”等固定布景。");
     if (arev.active && (arev.instruction || arev.keepGuidance || arev.mode === "full_rewrite")) {
       const modeMap = {
         style_only: "仅微调文风",
@@ -3773,6 +3868,18 @@ textarea {
     return { text: paras.slice(mid).join("\n\n"), label: `后半段(P${mid + 1}-P${paras.length})` };
   }
 
+  function getRecipeSummaryText() {
+    const pwMap = { "0": "只看原著直洗", "2": "放2组示例", "3": "放3组示例" };
+    const ruleMap = { "all": "词表+提示都带", "swap_only": "只带换词表", "none": "不带规则" };
+    return `${pwMap[String(uiState.washPairwiseCount)] || "放3组示例"} · ${ruleMap[uiState.washRuleMode] || "词表+提示都带"}`;
+  }
+
+  function persistWashRecipePrefs() {
+    prefs.washPairwiseCount = String(uiState.washPairwiseCount || "3");
+    prefs.washRuleMode = String(uiState.washRuleMode || "all");
+    safeSetStorage(PREFS_KEY, JSON.stringify(prefs));
+  }
+
   function buildStyleWashPackForWindowB() {
     const d = data.currentDraft || {};
     const draftText = String(d.content || "").trim();
@@ -3784,48 +3891,159 @@ textarea {
     const det = detectDraftScene();
     const targetTag = uiState.washScene === "auto" ? det.primary : uiState.washScene;
     const matchedLens = (kit.lensCards || []).find(l => l.tag === targetTag) || (kit.lensCards && kit.lensCards[0]);
+    const pwCnt = Math.max(0, Math.min(3, parseInt(uiState.washPairwiseCount || "3", 10) || 0));
+    const ruleMode = uiState.washRuleMode || "all";
 
     const lines = [];
-    lines.push(`【窗口 B 任务：成对风格翻译洗稿（${sliced.label} · 对标《望长天》+《散修第一卷》）】`);
-    lines.push("请先看透下面 3 组【平庸 AI 剧本稿 → 真原著白描】的转化规律，再把最下面的【待洗粗稿】逐段翻译成同样的遣词造句与断句呼吸。");
+    lines.push(`【窗口 B 任务：对标洗稿（${sliced.label} · 只对标《望长天》+《散修第一卷》 · 配方：${getRecipeSummaryText()}）】`);
+    if (pwCnt > 0) {
+      lines.push(`请先对照下面 ${pwCnt} 组【平庸 AI 稿 → 真原著白描】改句示例和原文样本，再把最下面的【待洗粗稿】逐段改成同样的遣词造句与断句呼吸。`);
+    } else {
+      lines.push("请先通读下面《望长天》与《散修生存指南》第一卷的原文样本，吃透它们的白描手感、对话节奏与呼吸感，再把最下面的【待洗粗稿】逐段改写得同样自然耐读。");
+    }
     lines.push("铁律：");
     lines.push("1. 严禁增删剧情事件、严禁改动人物身份/伤势/道具/信息差和因果顺序，只换“怎么说、怎么写”。");
-    lines.push("2. 砍掉慢动作电影分镜、顿号长定语、分数词（半分/三分）、否定排比和心理说明书，按下面 3 组示范与换血表直改。");
-    lines.push("3. 放行自然低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），严禁矫枉过正写得干瘪机械。");
-    lines.push("4. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
-    lines.push("");
-    const pwExamples = pickDynamicPairwise(targetTag, false);
-    lines.push("================ 本次动态轮换示范（18组池中按戏型抽3组 · 只学白描节奏，严禁机械照搬特定句式或拟声词！） ================");
-    pwExamples.forEach((ex, i) => {
-      lines.push(`\n【示例 ${i + 1} · ${ex.tag} · ${ex.title}】`);
-      lines.push(`输入（平庸 AI 稿）：\n${ex.bad}`);
-      lines.push(`输出（真原著行文）：\n${ex.good}`);
-    });
-    savePwCooldown(pwExamples.map(x => x.id));
-    lines.push("");
-    lines.push(`【本场戏型：${targetTag} · 硬规矩】`);
-    (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
-    if (matchedLens) {
-      lines.push(`- 对标镜头推进参考（${matchedLens.id} ${matchedLens.name}）：${matchedLens.seq}`);
+    lines.push("2. 去掉生硬的慢动作描写、顿号长定语、分数词（半分/三分）、否定排比和心理总结，放行自然的低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），别改得干瘪机械。");
+    lines.push("3. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
+
+    if (pwCnt > 0) {
+      lines.push("");
+      const pwExamples = pickDynamicPairwise(targetTag, false).slice(0, pwCnt);
+      lines.push(`================ 改句示例（按戏型抽 ${pwExamples.length} 组 · 只学白描节奏，别照搬具体句式和拟声词） ================`);
+      pwExamples.forEach((ex, i) => {
+        lines.push(`\n【示例 ${i + 1} · ${ex.tag} · ${ex.title}】`);
+        lines.push(`改前（AI 稿）：\n${ex.bad}`);
+        lines.push(`改后（原著手感）：\n${ex.good}`);
+      });
+      savePwCooldown(pwExamples.map(x => x.id));
     }
+
+    if (ruleMode === "all") {
+      lines.push("");
+      lines.push(`【本场戏型：${targetTag} · 节奏与写法提示】`);
+      (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
+      if (matchedLens) {
+        lines.push(`- 画面推进参考（${matchedLens.id} ${matchedLens.name}）：${matchedLens.seq}`);
+      }
+    }
+
+    if (ruleMode === "all" || ruleMode === "swap_only") {
+      lines.push("");
+      lines.push("【换词对照表】");
+      (kit.swapDict || []).forEach(row => {
+        lines.push(`- ❌ ${row.bad}  →  ✅ ${row.good}（${row.tip || row.cat}）`);
+      });
+    }
+
     lines.push("");
-    lines.push("【补充换血词表】");
-    (kit.swapDict || []).forEach(row => {
-      lines.push(`- ❌ ${row.bad}  →  ✅ ${row.good}（${row.tip || row.cat}）`);
-    });
-    lines.push("");
-    lines.push("================ 动态同场景原文样本（辅助对齐语感） ================");
+    lines.push("================ 同场景原著参考样本（对齐语感与呼吸） ================");
     picks.forEach((p, idx) => {
       const excerpt = trimSampleExcerpt(p.c, 1500);
       lines.push(`\n【样本 ${idx + 1}：《${p.bookName}》第${p.n}章《${p.t}》 · 均段${p.m.avg}字 / 裸对话${p.m.bare}%】`);
       lines.push(excerpt);
     });
     lines.push("");
-    lines.push(`================ 待洗粗稿（${sliced.label} · 现在开始按上述成对规律洗词，仅输出纯净正文） ================`);
+    lines.push(`================ 待洗粗稿（${sliced.label} · 开始改写，仅输出纯净正文） ================`);
     lines.push(sliced.text);
 
     recordWashCooldown(picks);
-    return { ok: true, text: lines.join("\n"), picks, targetTag, rangeLabel: sliced.label };
+    return { ok: true, text: lines.join("\n"), picks, targetTag, rangeLabel: sliced.label, recipeLabel: getRecipeSummaryText() };
+  }
+
+  // ==================== v4.7 粗稿 vs 洗稿 逐段对比引擎（白盒 diff + 单段退回） ====================
+  function _bigramSet(s) {
+    const clean = String(s || "").replace(/[\s，。！？、“”‘’：；（）()—…·]/g, "");
+    const set = new Set();
+    for (let i = 0; i < clean.length - 1; i++) set.add(clean.slice(i, i + 2));
+    if (!set.size && clean.length) set.add(clean);
+    return set;
+  }
+
+  function _paraSim(a, b) {
+    if (a === b) return 1.0;
+    const sa = _bigramSet(a), sb = _bigramSet(b);
+    if (!sa.size || !sb.size) return 0;
+    let inter = 0;
+    sa.forEach(g => { if (sb.has(g)) inter++; });
+    return (2 * inter) / (sa.size + sb.size);
+  }
+
+  function alignParagraphsForDiff(baseParas, curParas) {
+    const m = baseParas.length, n = curParas.length;
+    const GAP = -0.45;
+    const dp = Array.from({ length: m + 1 }, () => new Float64Array(n + 1));
+    const bt = Array.from({ length: m + 1 }, () => new Uint8Array(n + 1)); // 1=diag, 2=up(del), 3=left(ins)
+    for (let i = 1; i <= m; i++) { dp[i][0] = i * GAP; bt[i][0] = 2; }
+    for (let j = 1; j <= n; j++) { dp[0][j] = j * GAP; bt[0][j] = 3; }
+
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const a = baseParas[i - 1], b = curParas[j - 1];
+        const matchScore = (a === b) ? 2.0 : (_paraSim(a, b) * 1.6 + 0.12);
+        const sDiag = dp[i - 1][j - 1] + matchScore;
+        const sUp = dp[i - 1][j] + GAP;
+        const sLeft = dp[i][j - 1] + GAP;
+        if (sDiag >= sUp && sDiag >= sLeft) {
+          dp[i][j] = sDiag; bt[i][j] = 1;
+        } else if (sUp >= sLeft) {
+          dp[i][j] = sUp; bt[i][j] = 2;
+        } else {
+          dp[i][j] = sLeft; bt[i][j] = 3;
+        }
+      }
+    }
+
+    const aligned = [];
+    let i = m, j = n;
+    while (i > 0 || j > 0) {
+      const move = bt[i][j];
+      if (move === 1) {
+        const bTxt = baseParas[i - 1], cTxt = curParas[j - 1];
+        aligned.push({ kind: bTxt === cTxt ? "same" : "changed", baseIdx: i - 1, curIdx: j - 1, baseText: bTxt, curText: cTxt });
+        i--; j--;
+      } else if (move === 2) {
+        aligned.push({ kind: "deleted", baseIdx: i - 1, curIdx: j, baseText: baseParas[i - 1], curText: "" });
+        i--;
+      } else {
+        aligned.push({ kind: "added", baseIdx: i, curIdx: j - 1, baseText: "", curText: curParas[j - 1] });
+        j--;
+      }
+    }
+    aligned.reverse();
+    return aligned;
+  }
+
+  function renderInlineCharDiff(oldStr, newStr) {
+    const a = Array.from(String(oldStr || ""));
+    const b = Array.from(String(newStr || ""));
+    if (a.length * b.length > 90000) {
+      return `<del class="diff-del">${escapeHtml(oldStr)}</del><br><ins class="diff-ins">${escapeHtml(newStr)}</ins>`;
+    }
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? (dp[i + 1][j + 1] + 1) : (dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1]);
+      }
+    }
+    const segs = [];
+    let i = 0, j = 0;
+    const pushSeg = (type, ch) => {
+      if (segs.length && segs[segs.length - 1].type === type) segs[segs.length - 1].text += ch;
+      else segs.push({ type, text: ch });
+    };
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { pushSeg("eq", a[i]); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { pushSeg("del", a[i]); i++; }
+      else { pushSeg("ins", b[j]); j++; }
+    }
+    while (i < m) { pushSeg("del", a[i]); i++; }
+    while (j < n) { pushSeg("ins", b[j]); j++; }
+    return segs.map(s => {
+      if (s.type === "eq") return escapeHtml(s.text);
+      if (s.type === "del") return `<del class="diff-del">${escapeHtml(s.text)}</del>`;
+      return `<ins class="diff-ins">${escapeHtml(s.text)}</ins>`;
+    }).join("");
   }
 
   // ==================== Live AI Flavor Radar (Whitelist-Respecting) ====================
@@ -4032,7 +4250,7 @@ textarea {
       immBarHtml = `
         <div class="immersion-bar">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" id="btnToggleImm">
-            <span><strong>🧬 本轮 AI 浸泡原著参考</strong>（${imm && imm.selectedChapters ? imm.selectedChapters.length + " 章原著" : ""}${imm && imm.goldTransferIds ? " · " + imm.goldTransferIds.length + " 组换骨样本" : ""}${microCards.length ? " · " + microCards.length + " 张微观卡" : ""}）</span>
+            <span><strong>📖 本轮 AI 参考的原著章节</strong>（${imm && imm.selectedChapters ? imm.selectedChapters.length + " 章第一卷原文" : ""}）</span>
             <span style="color:var(--text-muted);">${uiState.immersionOpen ? "收起 ▲" : "点击展开核对原文 ▼"}</span>
           </div>
           <div id="immBody" class="${uiState.immersionOpen ? "" : "hidden"}" style="margin-top:8px;">
@@ -4051,7 +4269,9 @@ textarea {
       `<span class="wash-pill ${p.source}" data-goto-wash="1" title="点击去【8. 对标洗稿】查看/手动换章">${p.source === "wct" ? "📘" : "📗"} ${escapeHtml(p.bookName === "散修生存指南·第一卷" ? "散修一卷" : p.bookName)} 第${p.n}章《${escapeHtml(p.t)}》</span>`
     ).join("");
 
-    const hideEditor = uiState.provOpen || uiState.radarOpen;
+    const hideEditor = uiState.radarOpen || uiState.diffOpen;
+    const hasBaseDraft = Boolean((d.baseDraft || "").trim());
+    const baseDraftChars = hasBaseDraft ? d.baseDraft.replace(/\s/g, "").length : 0;
 
     const hasPendingSignals = Boolean(arev.active || wbcList.length || rnCnt || pendArchList.length);
     const pendingSummaryParts = [];
@@ -4143,8 +4363,8 @@ textarea {
           <h2 class="card-title">当前编辑章节</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${curN && !isChapterWritten(curChObj || {}) ? `<button class="btn btn-sm ${isCurPendingArch ? "btn-archive-ready" : ""}" id="btnToggleDraftArchive" title="满意后点此标记并同步 Drive，新 AI 窗口进来会自动把本章收入《柏宝书》与现行棋盘">${isCurPendingArch ? "✅ 已标定稿（待AI归档）" : "📦 确认定稿待归档"}</button>` : ""}
-            <button class="btn btn-sm ${uiState.radarOpen ? "btn-radar-active" : ""}" id="btnToggleRadar">${uiState.radarOpen ? "✏️ 返回纯净编辑" : (radarInit.totalHits ? `📡 AI味雷达 (${radarInit.totalHits})` : "📡 AI味雷达 ✅")}</button>
-            <button class="btn btn-sm ${uiState.provOpen ? "btn-lens-active" : ""}" id="btnToggleProvenance">${uiState.provOpen ? "✏️ 返回纯净编辑" : "🔍 溯源透视"}</button>
+            <button class="btn btn-sm ${uiState.radarOpen ? "btn-radar-active" : ""}" id="btnToggleRadar" title="按段查看AI味标黄、行内直改、钉死金句或写返工批注">${uiState.radarOpen ? "✏️ 返回整章编辑" : (radarInit.totalHits ? `✂️ 逐段精修 (${radarInit.totalHits}处提醒)` : (rnCnt ? `✂️ 逐段精修 (${rnCnt}处批注)` : "✂️ 逐段精修"))}</button>
+            <button class="btn btn-sm ${uiState.diffOpen ? "btn-diff-active" : ""}" id="btnToggleDiff" title="逐段对比粗稿和洗稿到底改了啥，哪段洗僵可一键退回粗稿">${uiState.diffOpen ? "✏️ 返回整章编辑" : (hasBaseDraft ? "🔍 对比洗稿改动" : "🔍 对比洗稿改动（未存粗稿）")}</button>
             <button class="btn btn-sm" id="btnOpenSnaps">🕒 本地快照</button>
             <button class="btn btn-primary btn-sm" id="btnCopyDraft">📋 复制正文</button>
             <button class="btn btn-danger btn-sm" id="btnClearDraft">🧹 清空开新章</button>
@@ -4179,6 +4399,31 @@ textarea {
             ${samplePillsHtml || `<span>暂无样本（请先导入存档或对标库）</span>`}
             ${!wctReady ? `<button class="btn btn-sm" id="btnQuickImportWct" style="padding:2px 8px;font-size:11.5px;">📂 导入《望长天》索引库</button>` : `<span style="color:var(--jade);">· 《${escapeHtml(benchmarkLib.bookName)}》${benchmarkLib.chapterCount}章已就绪</span>`}
           </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed var(--border);padding-top:7px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;">
+              <button class="btn btn-sm" id="btnSaveBaseDraft" title="先把窗口A出的粗稿存在这里，等窗口B洗完贴回来就能逐段看红绿对比并单段退回">📌 存为粗稿基准</button>
+              <span style="color:var(--text-muted);">${hasBaseDraft ? `✅ 已存粗稿基准（${baseDraftChars}字）· 洗完贴回后点上方【🔍 对比洗稿改动】` : "洗稿前点一下「存为粗稿基准」，洗完就能一眼看清改了哪几句"}</span>
+            </div>
+          </div>
+          <details class="recipe-details">
+            <summary>⚙️ 洗稿配方开关（当前：<strong>${escapeHtml(getRecipeSummaryText())}</strong> · 点此展开测试不同搭配）</summary>
+            <div class="recipe-row">
+              <label>改句示例：
+                <select id="draftRecipePw">
+                  <option value="3" ${String(uiState.washPairwiseCount) === "3" ? "selected" : ""}>放 3 组改句示例（默认）</option>
+                  <option value="2" ${String(uiState.washPairwiseCount) === "2" ? "selected" : ""}>放 2 组改句示例</option>
+                  <option value="0" ${String(uiState.washPairwiseCount) === "0" ? "selected" : ""}>不放（只看原著直洗）</option>
+                </select>
+              </label>
+              <label>附带规则：
+                <select id="draftRecipeRule">
+                  <option value="all" ${uiState.washRuleMode === "all" ? "selected" : ""}>换词表 + 节奏提示都带（默认）</option>
+                  <option value="swap_only" ${uiState.washRuleMode === "swap_only" ? "selected" : ""}>只带换词表</option>
+                  <option value="none" ${uiState.washRuleMode === "none" ? "selected" : ""}>全不带（纯看原著手感）</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
 
         ${plotConsoleHtml}
@@ -4194,11 +4439,11 @@ textarea {
         <div class="stats-bar" id="draftStats"></div>
         <div id="telemetryDetails" class="hidden" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;line-height:1.6;"></div>
         <div class="field ${hideEditor ? "hidden" : ""}" id="draftEditorWrap">
-          <label>正文编辑区（自动存本地与 Drive；点上方【📡 AI味雷达】标黄查AI词与行内直改，或点【✨ 复制对标洗稿包】丢给全新 Gemini 窗口洗词）</label>
+          <label>正文编辑区（自动存本地与 Drive；点上方【✂️ 逐段精修】看AI味标黄/钉死/留批注，或点【🔍 对比洗稿改动】逐段查看洗稿前后差异）</label>
           <textarea class="draft-textarea" id="draftContent" placeholder="在此撰写或粘贴当前章节正文...">${escapeHtml(d.content)}</textarea>
         </div>
         <div id="radarLensWrap" class="${uiState.radarOpen ? "" : "hidden"}"></div>
-        <div id="provenanceLensWrap" class="${uiState.provOpen ? "" : "hidden"}"></div>
+        <div id="diffLensWrap" class="${uiState.diffOpen ? "" : "hidden"}"></div>
       </div>
     `;
 
@@ -4240,7 +4485,8 @@ textarea {
       const radarNow = scanAiRadar(data.currentDraft.content);
       const btnR = document.getElementById("btnToggleRadar");
       if (btnR && !uiState.radarOpen) {
-        btnR.textContent = radarNow.totalHits ? `📡 AI味雷达 (${radarNow.totalHits})` : "📡 AI味雷达 ✅";
+        const rnNow = Object.keys(ensureReworkNotes()).length;
+        btnR.textContent = radarNow.totalHits ? `✂️ 逐段精修 (${radarNow.totalHits}处提醒)` : (rnNow ? `✂️ 逐段精修 (${rnNow}处批注)` : "✂️ 逐段精修");
       }
 
       document.getElementById("btnToggleTel").addEventListener("click", () => {
@@ -4432,7 +4678,7 @@ textarea {
       scheduleSave();
     });
 
-    // ==================== Provenance Lens (Persistent reworkNotes + Inline Edit + Dark Mode Fixed) ====================
+    // ==================== v4.7 统一逐段精修（AI味标黄 + 行内直改 + 钉死 + 返工批注） ====================
     function ensurePinnedSpans() {
       if (!data.currentDraft.pinnedSpans || typeof data.currentDraft.pinnedSpans !== "object") {
         data.currentDraft.pinnedSpans = { hardPinned: [], softPinned: [] };
@@ -4450,266 +4696,62 @@ textarea {
       return data.currentDraft.reworkNotes;
     }
 
-    function buildLiveProvenanceList() {
-      const paras = (data.currentDraft.content || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
-      const stored = Array.isArray(data.currentDraft.provenance) ? data.currentDraft.provenance : [];
-      const byText = new Map();
-      stored.forEach(item => { if (item && item.text) byText.set(item.text.trim(), item); });
-      const riskRe = /(心中暗忖|心里明白|暗自思量|心中一凛|心中一动|莫名|不禁|仿佛|似乎|顿觉|然而|却不料|殊不知|正因如此|如此一来|总而言之|可见|原来如此|难怪)/;
-
-      return paras.map((p, idx) => {
-        const pid = "P" + String(idx + 1).padStart(3, "0");
-        const exactAtIdx = stored[idx] && stored[idx].text && stored[idx].text.trim() === p ? stored[idx] : null;
-        const matched = exactAtIdx || byText.get(p);
-        if (matched) return Object.assign({}, matched, { pid, text: p, length: p.length });
-
-        const reasons = [];
-        if (p.length > 78) reasons.push(`单段过长超78字(${p.length}字)`);
-        const mr = p.match(riskRe);
-        if (mr) reasons.push(`含心理/转折词:${mr[0]}`);
-        if (reasons.length) {
-          return { pid, text: p, length: p.length, type: "ai_risk", label: "🟡高危自创", fragId: "", refChapter: "", refText: "", factRefs: [], riskReasons: reasons };
-        }
-        return { pid, text: p, length: p.length, type: "ai_original", label: "⚪AI原创", fragId: "", refChapter: "", refText: "", factRefs: [], riskReasons: [] };
-      });
-    }
-
-    function renderProvenanceLens() {
-      const wrap = document.getElementById("provenanceLensWrap");
-      const list = buildLiveProvenanceList();
+    function renderRadarLens() {
+      const wrap = document.getElementById("radarLensWrap");
+      const res = scanAiRadar(data.currentDraft.content);
       const hardPinned = ensurePinnedSpans();
       const reworkMap = ensureReworkNotes();
-      const counts = { all: list.length, vault_ref: 0, fact_grounded: 0, author_edited: 0, ai_original: 0, ai_risk: 0, pinned: 0, rework: 0 };
+      const colonWarn = res.inlineColons > 8;
 
-      list.forEach(it => {
-        counts[it.type] = (counts[it.type] || 0) + 1;
-        if (isParaPinned(hardPinned, it.text)) counts.pinned++;
-        if (Object.prototype.hasOwnProperty.call(reworkMap, it.pid)) counts.rework++;
+      const counts = { all: res.rows.length, flagged: 0, pinned: 0, rework: 0 };
+      res.rows.forEach(r => {
+        if (r.hits.length || r.runWarn) counts.flagged++;
+        if (isParaPinned(hardPinned, r.text)) counts.pinned++;
+        if (Object.prototype.hasOwnProperty.call(reworkMap, r.pid)) counts.rework++;
       });
 
-      const filtered = list.filter(it => {
-        if (uiState.provFilter === "all") return true;
-        if (uiState.provFilter === "pinned") return isParaPinned(hardPinned, it.text);
-        if (uiState.provFilter === "rework") return Object.prototype.hasOwnProperty.call(reworkMap, it.pid);
-        return it.type === uiState.provFilter;
+      const shownRows = res.rows.filter(r => {
+        if (uiState.radarFilter === "flagged") return r.hits.length || r.runWarn;
+        if (uiState.radarFilter === "pinned") return isParaPinned(hardPinned, r.text);
+        if (uiState.radarFilter === "rework") return Object.prototype.hasOwnProperty.call(reworkMap, r.pid);
+        return true;
       });
 
       const filterDefs = [
         ["all", `全部 (${counts.all})`],
-        ["vault_ref", `🟢原著对标 (${counts.vault_ref})`],
-        ["fact_grounded", `🔵设定有据 (${counts.fact_grounded})`],
-        ["author_edited", `✍️已手改 (${counts.author_edited})`],
-        ["ai_original", `⚪AI原创 (${counts.ai_original})`],
-        ["ai_risk", `🟡高危自创 (${counts.ai_risk})`],
-        ["pinned", `🔒已钉死 (${counts.pinned})`],
-        ["rework", `🎯待返工 (${counts.rework})`]
-      ].filter(([k]) => k !== "author_edited" || counts.author_edited > 0);
-
-      wrap.innerHTML = `
-        <div class="prov-toolbar">
-          <div class="prov-filters">
-            ${filterDefs.map(([k, lbl]) => `<button class="prov-filter-btn ${uiState.provFilter === k ? "active" : ""}" data-pfilter="${k}">${lbl}</button>`).join("")}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" id="btnCopyReworkCmd" ${counts.rework === 0 ? "disabled" : ""}>📋 复制返工口令 (${counts.rework})</button>
-            <button class="btn btn-sm" id="btnClearRework" ${counts.rework === 0 ? "disabled" : ""}>清空勾选</button>
-          </div>
-        </div>
-        <div class="prov-list">
-          ${filtered.map(it => {
-            const isPinned = isParaPinned(hardPinned, it.text);
-            const isRework = Object.prototype.hasOwnProperty.call(reworkMap, it.pid);
-            const isEditing = uiState.provEditingPid === it.pid;
-            const hasRef = (it.type === "vault_ref" || it.type === "fact_grounded" || it.type === "ai_risk") && (it.refText || (it.riskReasons && it.riskReasons.length));
-            const badgeText = it.type === "vault_ref" && it.fragId ? `${it.label} · ${it.fragId}` : it.label;
-
-            let drawerHtml = "";
-            if (hasRef) {
-              const titleLine = it.type === "vault_ref"
-                ? `📖 原著真迹对标 · ${escapeHtml(it.refChapter || it.fragId)} ${it.matchScore ? "(吻合度 " + it.matchScore + ")" : ""}`
-                : it.type === "fact_grounded"
-                ? `📌 设定/前文出处 · ${escapeHtml(it.refChapter || (it.factRefs || []).join(" / "))}`
-                : `⚠️ 高危自创预警 · ${escapeHtml((it.riskReasons || []).join("；"))}`;
-              const bodyLine = it.refText ? escapeHtml(it.refText) : "（无原著片段对标，建议重点审视是否偏长或带心理总结腔）";
-              drawerHtml = `<div class="prov-ref-drawer" id="drawer-${it.pid}"><div class="prov-ref-title">${titleLine}</div><div class="prov-ref-body">${bodyLine}</div></div>`;
-            }
-
-            return `
-              <div class="prov-row ${isPinned ? "is-pinned" : ""} ${isRework ? "is-rework" : ""}" data-ptype="${it.type}" data-pid="${it.pid}">
-                <div class="prov-row-head">
-                  <div class="prov-meta">
-                    <span class="prov-pid">${it.pid}</span>
-                    <span class="prov-badge ${it.type}" data-toggle-ref="${it.pid}" title="${hasRef ? "点击展开/收起原著真迹或出处对比" : "点击查看标签"}">${escapeHtml(badgeText)}${hasRef ? " ▾" : ""}</span>
-                    <span class="prov-len">${it.length}字</span>
-                  </div>
-                  <div class="prov-actions">
-                    <button class="prov-act-btn" data-edit-pid="${it.pid}">${isEditing ? "取消" : "✏️ 改此段"}</button>
-                    <button class="prov-act-btn ${isPinned ? "active-pin" : ""}" data-pin-pid="${it.pid}">${isPinned ? "🔒已钉死" : "🔒钉死"}</button>
-                    <button class="prov-act-btn ${isRework ? "active-rework" : ""}" data-rework-pid="${it.pid}">${isRework ? "🎯待返工" : "🎯返工"}</button>
-                  </div>
-                </div>
-                ${isEditing ? `
-                  <div class="prov-inline-editor">
-                    <textarea id="inlineEdit-${it.pid}" style="min-height:74px;font-size:15px;">${escapeHtml(it.text)}</textarea>
-                    <div style="display:flex;justify-content:flex-end;gap:6px;">
-                      <button class="btn btn-sm" data-cancel-inline="${it.pid}">取消</button>
-                      <button class="btn btn-primary btn-sm" data-save-inline="${it.pid}">保存此段修改</button>
-                    </div>
-                  </div>
-                ` : `<div class="prov-text">${escapeHtml(it.text)}</div>`}
-                ${drawerHtml}
-                ${isRework ? `<input class="prov-note-input" data-rework-note="${it.pid}" placeholder="写一句对 ${it.pid} 的返工要求（自动随存档保存，切 Tab 不丢）" value="${escapeHtml(reworkMap[it.pid] || "")}">` : ""}
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-
-      wrap.querySelectorAll("[data-pfilter]").forEach(btn => {
-        btn.addEventListener("click", () => { uiState.provFilter = btn.dataset.pfilter; renderProvenanceLens(); });
-      });
-      wrap.querySelectorAll("[data-toggle-ref]").forEach(badge => {
-        const drawer = document.getElementById("drawer-" + badge.dataset.toggleRef);
-        if (!drawer) return;
-        badge.addEventListener("click", () => drawer.classList.toggle("open"));
-      });
-      wrap.querySelectorAll("[data-edit-pid]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const pid = btn.dataset.editPid;
-          uiState.provEditingPid = uiState.provEditingPid === pid ? null : pid;
-          renderProvenanceLens();
-        });
-      });
-      wrap.querySelectorAll("[data-cancel-inline]").forEach(btn => {
-        btn.addEventListener("click", () => { uiState.provEditingPid = null; renderProvenanceLens(); });
-      });
-      wrap.querySelectorAll("[data-save-inline]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const pid = btn.dataset.saveInline;
-          const idx = parseInt(pid.slice(1), 10) - 1;
-          const ta = document.getElementById("inlineEdit-" + pid);
-          if (!ta) return;
-          const newText = ta.value.trim();
-          const paras = (data.currentDraft.content || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
-          const oldText = paras[idx];
-          if (idx < 0 || idx >= paras.length) return;
-
-          if (!newText) {
-            paras.splice(idx, 1);
-            if (Array.isArray(data.currentDraft.provenance)) data.currentDraft.provenance.splice(idx, 1);
-          } else {
-            const newLines = newText.split(/\n+/).map(x => x.trim()).filter(Boolean);
-            paras.splice(idx, 1, ...newLines);
-            // Update provenance in-place so edited paragraph stays tracked as author_edited
-            if (Array.isArray(data.currentDraft.provenance)) {
-              const prevEntry = data.currentDraft.provenance[idx] || {};
-              const editedEntries = newLines.map((ln, k) => Object.assign({}, prevEntry, {
-                pid: "P" + String(idx + k + 1).padStart(3, "0"),
-                text: ln,
-                length: ln.length,
-                type: "author_edited",
-                label: "✍️作者手改"
-              }));
-              data.currentDraft.provenance.splice(idx, 1, ...editedEntries);
-            }
-            // Keep hardPinned synced if previously pinned
-            const hp = ensurePinnedSpans();
-            const pinIdx = hp.indexOf(oldText);
-            if (pinIdx >= 0) hp[pinIdx] = newLines[0];
-          }
-
-          data.currentDraft.content = paras.join("\n\n");
-          contentEl.value = data.currentDraft.content;
-          uiState.provEditingPid = null;
-          refreshTelemetry();
-          scheduleSave();
-          renderProvenanceLens();
-          showToast(`已保存 ${pid} 修改`);
-        });
-      });
-      wrap.querySelectorAll("[data-pin-pid]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const it = list.find(x => x.pid === btn.dataset.pinPid);
-          if (!it) return;
-          const hp = ensurePinnedSpans();
-          const exactIdx = hp.indexOf(it.text);
-          if (exactIdx >= 0) hp.splice(exactIdx, 1);
-          else hp.push(it.text);
-          scheduleSave();
-          renderProvenanceLens();
-        });
-      });
-      wrap.querySelectorAll("[data-rework-pid]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const pid = btn.dataset.reworkPid;
-          const rm = ensureReworkNotes();
-          if (Object.prototype.hasOwnProperty.call(rm, pid)) delete rm[pid];
-          else rm[pid] = "";
-          scheduleSave();
-          renderProvenanceLens();
-        });
-      });
-      wrap.querySelectorAll("[data-rework-note]").forEach(inp => {
-        inp.addEventListener("input", () => {
-          ensureReworkNotes()[inp.dataset.reworkNote] = inp.value;
-          scheduleSave();
-        });
-      });
-      const btnCopyCmd = document.getElementById("btnCopyReworkCmd");
-      if (btnCopyCmd) {
-        btnCopyCmd.addEventListener("click", () => {
-          const rm = ensureReworkNotes();
-          const sel = list.filter(it => Object.prototype.hasOwnProperty.call(rm, it.pid));
-          if (!sel.length) return;
-          const lines = sel.map(it => {
-            const note = (rm[it.pid] || "").trim();
-            return `- ${it.pid}（${it.label}）：「${it.text}」${note ? " → 修改要求：" + note : " → 修改要求：按第一卷原文笔法重写去AI味"}`;
-          });
-          const cmd = `请对${data.currentDraft.num || "本章"}《${data.currentDraft.title || ""}》以下勾选段落执行局部 patch（严禁改动未勾选段落及 hardPinned 锁定句）：\n` + lines.join("\n");
-          copyTextToClipboard(cmd, `已复制 ${sel.length} 处返工口令，可直接发给 AI`);
-        });
-      }
-      const btnClearRw = document.getElementById("btnClearRework");
-      if (btnClearRw) {
-        btnClearRw.addEventListener("click", () => {
-          data.currentDraft.reworkNotes = {};
-          scheduleSave();
-          renderProvenanceLens();
-        });
-      }
-    }
-
-    function renderRadarLens() {
-      const wrap = document.getElementById("radarLensWrap");
-      const res = scanAiRadar(data.currentDraft.content);
-      const colonWarn = res.inlineColons > 8;
-      const shownRows = uiState.radarOnlyFlagged ? res.rows.filter(r => r.hits.length || r.runWarn) : res.rows;
-
-      const btnR = document.getElementById("btnToggleRadar");
-      if (btnR && !uiState.radarOpen) {
-        btnR.textContent = res.totalHits ? `📡 AI味雷达 (${res.totalHits})` : "📡 AI味雷达 ✅";
-      }
+        ["flagged", `🟠 含AI味提醒 (${counts.flagged})`],
+        ["pinned", `🔒 已钉死 (${counts.pinned})`],
+        ["rework", `🎯 待返工 (${counts.rework})`]
+      ];
 
       wrap.innerHTML = `
         <div class="radar-summary">
           <div>
-            <strong>📡 AI 味实时雷达</strong>（严格放行白名单：冷哼一声 / 淡淡道 / 挑了挑眉 / 笑了笑）
+            <strong>✂️ 逐段精修与 AI 味检查</strong>（已放行白名单：冷哼一声 / 淡淡道 / 挑了挑眉 / 笑了笑）
             <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
               <span class="stat-chip ${res.totalRed ? "danger" : "ok"}">🔴 红线禁词/穿帮 ${res.totalRed}</span>
               <span class="stat-chip ${res.totalWarn ? "warn" : "ok"}">🟠 AI套词/分数词/定语 ${res.totalWarn}</span>
-              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">行内冒号 ：“ ${res.inlineColons} 次（目标 ≤8）</span>
+              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">冒号对话 ：“ ${res.inlineColons} 次（目标 ≤8）</span>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <label style="font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkRadarOnlyFlagged" ${uiState.radarOnlyFlagged ? "checked" : ""}> 只看命中段
-            </label>
-            <button class="btn btn-jade btn-sm" id="btnRadarCopyWash">✨ 一键复制洗稿包去窗口B</button>
+            <button class="btn btn-primary btn-sm" id="btnCopyReworkCmd" ${counts.rework === 0 ? "disabled" : ""}>📋 复制返工口令 (${counts.rework})</button>
+            <button class="btn btn-sm" id="btnClearRework" ${counts.rework === 0 ? "disabled" : ""}>清空返工勾选</button>
+            <button class="btn btn-jade btn-sm" id="btnRadarCopyWash">✨ 去窗口B洗稿</button>
           </div>
         </div>
+        <div class="prov-filters" style="margin-bottom:10px;">
+          ${filterDefs.map(([k, lbl]) => `<button class="prov-filter-btn ${uiState.radarFilter === k ? "active" : ""}" data-rfilter="${k}">${lbl}</button>`).join("")}
+        </div>
         ${shownRows.length ? shownRows.map(row => {
-          const cls = row.redCnt ? "has-red" : (row.warnCnt ? "has-warn" : "");
+          const isPinned = isParaPinned(hardPinned, row.text);
+          const isRework = Object.prototype.hasOwnProperty.call(reworkMap, row.pid);
           const isEditing = uiState.radarEditingIdx === row.idx;
+          const cls = [
+            row.redCnt ? "has-red" : (row.warnCnt ? "has-warn" : ""),
+            isPinned ? "is-pinned" : "",
+            isRework ? "is-rework" : ""
+          ].filter(Boolean).join(" ");
           const hints = [];
           const seenHint = new Set();
           row.hits.forEach(h => {
@@ -4724,12 +4766,16 @@ textarea {
           return `
             <div class="radar-para ${cls}">
               <div class="radar-para-head">
-                <span><strong>${row.pid}</strong> · ${row.text.length}字 ${row.redCnt ? "· 🔴红线" : row.warnCnt ? `· 🟠命中${row.warnCnt}处` : "· ✅干净"}</span>
-                <button class="prov-act-btn" data-radar-edit="${row.idx}">${isEditing ? "取消" : "✏️ 现场改这句"}</button>
+                <span><strong>${row.pid}</strong> · ${row.text.length}字 ${row.redCnt ? "· 🔴红线" : row.warnCnt ? `· 🟠${row.warnCnt}处AI味` : "· ✅干净"}</span>
+                <div class="prov-actions">
+                  <button class="prov-act-btn" data-radar-edit="${row.idx}">${isEditing ? "取消" : "✏️ 改此段"}</button>
+                  <button class="prov-act-btn ${isPinned ? "active-pin" : ""}" data-pin-idx="${row.idx}">${isPinned ? "🔒已钉死" : "🔒钉死"}</button>
+                  <button class="prov-act-btn ${isRework ? "active-rework" : ""}" data-rework-pid="${row.pid}">${isRework ? "🎯待返工" : "🎯返工"}</button>
+                </div>
               </div>
               ${isEditing ? `
                 <div class="prov-inline-editor">
-                  <textarea id="radarEditTa" style="min-height:80px;">${escapeHtml(row.text)}</textarea>
+                  <textarea id="radarEditTa" style="min-height:80px;font-size:15px;">${escapeHtml(row.text)}</textarea>
                   <div style="display:flex;gap:6px;justify-content:flex-end;">
                     <button class="btn btn-sm" data-radar-cancel="1">取消</button>
                     <button class="btn btn-primary btn-sm" data-radar-save="${row.idx}">保存并复扫</button>
@@ -4739,19 +4785,43 @@ textarea {
                 <div class="radar-para-body">${renderRadarHighlightedText(row.text, row.hits)}</div>
               `}
               ${hints.length ? `<div class="radar-hints">${hints.join("")}</div>` : ""}
+              ${isRework ? `<input class="prov-note-input" data-rework-note="${row.pid}" placeholder="写一句对 ${row.pid} 的修改要求（自动同步 Drive 给新 AI 窗口）" value="${escapeHtml(reworkMap[row.pid] || "")}">` : ""}
             </div>
           `;
-        }).join("") : `<div style="padding:18px;text-align:center;color:var(--jade);font-weight:600;">✅ 全部段落干干净净，未检出高危 AI 词、分数词、顿号长定语或红线禁词！</div>`}
+        }).join("") : `<div style="padding:18px;text-align:center;color:var(--jade);font-weight:600;">✅ 当前筛选下没有需要处理的段落！</div>`}
       `;
 
-      const chk = document.getElementById("chkRadarOnlyFlagged");
-      if (chk) chk.addEventListener("change", () => { uiState.radarOnlyFlagged = chk.checked; renderRadarLens(); });
+      wrap.querySelectorAll("[data-rfilter]").forEach(btn => {
+        btn.addEventListener("click", () => { uiState.radarFilter = btn.dataset.rfilter; renderRadarLens(); });
+      });
       const btnW = document.getElementById("btnRadarCopyWash");
       if (btnW) btnW.addEventListener("click", () => {
         const resWash = buildStyleWashPackForWindowB();
         if (!resWash.ok) { showToast(resWash.msg, 3000); return; }
-        copyTextToClipboard(resWash.text, `已复制对标洗稿包（${resWash.picks.map(p => "第" + p.n + "章").join("+")}），请粘贴到全新 Gemini 窗口！`);
+        copyTextToClipboard(resWash.text, `已复制洗稿包（${resWash.recipeLabel} · ${resWash.picks.map(p => "第" + p.n + "章").join("+")}），请粘贴到全新 Gemini 窗口！`);
       });
+      const btnCopyCmd = document.getElementById("btnCopyReworkCmd");
+      if (btnCopyCmd) {
+        btnCopyCmd.addEventListener("click", () => {
+          const rm = ensureReworkNotes();
+          const sel = res.rows.filter(r => Object.prototype.hasOwnProperty.call(rm, r.pid));
+          if (!sel.length) return;
+          const lines = sel.map(r => {
+            const note = (rm[r.pid] || "").trim();
+            return `- ${r.pid}：「${r.text}」${note ? " → 修改要求：" + note : " → 修改要求：按第一卷原文笔法重写去AI味"}`;
+          });
+          const cmd = `请对${data.currentDraft.num || "本章"}《${data.currentDraft.title || ""}》以下勾选段落执行局部修改（严禁改动未勾选段落及已钉死句子）：\n` + lines.join("\n");
+          copyTextToClipboard(cmd, `已复制 ${sel.length} 处返工口令，可直接发给 AI`);
+        });
+      }
+      const btnClearRw = document.getElementById("btnClearRework");
+      if (btnClearRw) {
+        btnClearRw.addEventListener("click", () => {
+          data.currentDraft.reworkNotes = {};
+          scheduleSave();
+          renderRadarLens();
+        });
+      }
       wrap.querySelectorAll("[data-radar-edit]").forEach(btn => {
         btn.addEventListener("click", () => {
           const i = Number(btn.dataset.radarEdit);
@@ -4768,15 +4838,228 @@ textarea {
           const ta = document.getElementById("radarEditTa");
           if (!ta) return;
           const paras = String(data.currentDraft.content || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
-          paras[i] = ta.value.trim();
-          data.currentDraft.content = paras.filter(Boolean).join("\n\n");
+          const oldText = paras[i];
+          const newText = ta.value.trim();
+          if (!newText) {
+            paras.splice(i, 1);
+          } else {
+            const newLines = newText.split(/\n+/).map(x => x.trim()).filter(Boolean);
+            paras.splice(i, 1, ...newLines);
+            const hp = ensurePinnedSpans();
+            const pinIdx = hp.indexOf(oldText);
+            if (pinIdx >= 0) hp[pinIdx] = newLines[0];
+          }
+          data.currentDraft.content = paras.join("\n\n");
           const editorEl = document.getElementById("draftContent");
           if (editorEl) editorEl.value = data.currentDraft.content;
           uiState.radarEditingIdx = -1;
           refreshTelemetry();
           scheduleSave();
           renderRadarLens();
-          showToast("已保存修改并重新扫描 AI 味");
+          showToast("已保存此段修改并重新检查");
+        });
+      });
+      wrap.querySelectorAll("[data-pin-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const row = res.rows.find(x => x.idx === Number(btn.dataset.pinIdx));
+          if (!row) return;
+          const hp = ensurePinnedSpans();
+          const exactIdx = hp.indexOf(row.text);
+          if (exactIdx >= 0) hp.splice(exactIdx, 1);
+          else hp.push(row.text);
+          scheduleSave();
+          renderRadarLens();
+        });
+      });
+      wrap.querySelectorAll("[data-rework-pid]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.reworkPid;
+          const rm = ensureReworkNotes();
+          if (Object.prototype.hasOwnProperty.call(rm, pid)) delete rm[pid];
+          else rm[pid] = "";
+          scheduleSave();
+          renderRadarLens();
+        });
+      });
+      wrap.querySelectorAll("[data-rework-note]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          ensureReworkNotes()[inp.dataset.reworkNote] = inp.value;
+          scheduleSave();
+        });
+      });
+    }
+
+    // ==================== v4.7 粗稿 vs 洗稿逐段对比台 ====================
+    function renderDiffLens() {
+      const wrap = document.getElementById("diffLensWrap");
+      const baseText = String(data.currentDraft.baseDraft || "").trim();
+      const curText = String(data.currentDraft.content || "").trim();
+
+      if (!baseText) {
+        wrap.innerHTML = `
+          <div class="sub-panel" style="text-align:center;padding:24px 16px;">
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">尚未保存本章节的「粗稿基准」</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">用法：先把窗口 A 写好的粗稿贴进正文框，点一次<strong>「📌 存为粗稿基准」</strong>；再去窗口 B 洗稿并贴回正文框，点这里就能逐段看红绿改动，不满意的段落还能一键退回粗稿。</div>
+            ${curText ? `<button class="btn btn-primary btn-sm" id="btnDiffSaveNow">📌 把当前正文存为粗稿基准</button>` : ""}
+          </div>
+        `;
+        const bNow = document.getElementById("btnDiffSaveNow");
+        if (bNow) bNow.addEventListener("click", () => {
+          data.currentDraft.baseDraft = data.currentDraft.content;
+          scheduleSave();
+          renderDraft(root);
+          showToast("已将当前正文存为粗稿基准！现在去窗口B洗完贴回来即可对比");
+        });
+        return;
+      }
+
+      const baseParas = baseText.split(/\n+/).map(p => p.trim()).filter(Boolean);
+      const curParas = curText.split(/\n+/).map(p => p.trim()).filter(Boolean);
+      const aligned = alignParagraphsForDiff(baseParas, curParas);
+      const changedCnt = aligned.filter(x => x.kind !== "same").length;
+      const sameCnt = aligned.length - changedCnt;
+      const changePct = aligned.length ? Math.round((changedCnt / aligned.length) * 100) : 0;
+      const shown = uiState.diffOnlyChanged ? aligned.filter(x => x.kind !== "same") : aligned;
+
+      wrap.innerHTML = `
+        <div class="diff-summary">
+          <div>
+            <strong>🔍 粗稿 vs 洗稿 逐段对比</strong>（<span class="diff-del">红线=被删掉的粗稿</span> · <span class="diff-ins">绿色=洗稿新改写</span>）
+            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="stat-chip">共 ${aligned.length} 段</span>
+              <span class="stat-chip ${changedCnt ? "warn" : "ok"}">改动 ${changedCnt} 段（${changePct}%）</span>
+              <span class="stat-chip">未动 ${sameCnt} 段</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="chkDiffOnlyChanged" ${uiState.diffOnlyChanged ? "checked" : ""}> 只看有改动段
+            </label>
+            <button class="btn btn-sm" id="btnDiffResetBase" title="用当前正文覆盖粗稿基准（便于开始下一轮洗稿对比）">📌 更新粗稿基准</button>
+            <button class="btn btn-danger btn-sm" id="btnDiffRevertAll">↩️ 整章退回粗稿</button>
+          </div>
+        </div>
+        ${shown.length ? shown.map((item, idx) => {
+          if (item.kind === "same") {
+            return `
+              <div class="diff-row">
+                <div class="diff-row-head">
+                  <span><strong>P${String(item.curIdx + 1).padStart(3, "0")}</strong> · ✅ 未改动</span>
+                </div>
+                <div class="diff-inline-body" style="color:var(--text-muted);">${escapeHtml(item.curText)}</div>
+              </div>
+            `;
+          }
+          if (item.kind === "deleted") {
+            return `
+              <div class="diff-row is-deleted">
+                <div class="diff-row-head">
+                  <span><strong>原粗稿 P${String(item.baseIdx + 1).padStart(3, "0")}</strong> · 🔴 洗稿时整段被删</span>
+                  <button class="prov-act-btn" data-diff-restore-del="${item.baseIdx}" data-diff-insert-at="${item.curIdx}">➕ 恢复此段</button>
+                </div>
+                <div class="diff-inline-body"><del class="diff-del">${escapeHtml(item.baseText)}</del></div>
+              </div>
+            `;
+          }
+          if (item.kind === "added") {
+            return `
+              <div class="diff-row is-added">
+                <div class="diff-row-head">
+                  <span><strong>当前 P${String(item.curIdx + 1).padStart(3, "0")}</strong> · 🟢 洗稿新增段落</span>
+                  <button class="prov-act-btn" data-diff-drop-add="${item.curIdx}">🗑️ 删掉此新增段</button>
+                </div>
+                <div class="diff-inline-body"><ins class="diff-ins">${escapeHtml(item.curText)}</ins></div>
+              </div>
+            `;
+          }
+          return `
+            <div class="diff-row is-changed">
+              <div class="diff-row-head">
+                <span><strong>P${String(item.curIdx + 1).padStart(3, "0")}</strong> · ✏️ 已洗稿改写（原${item.baseText.length}字 → 现${item.curText.length}字）</span>
+                <button class="prov-act-btn" data-diff-revert-pair="${item.curIdx}" data-diff-base-idx="${item.baseIdx}">↩️ 退回粗稿</button>
+              </div>
+              <div class="diff-inline-body">${renderInlineCharDiff(item.baseText, item.curText)}</div>
+              <div class="diff-raw-pair"><strong>原粗稿：</strong>${escapeHtml(item.baseText)}</div>
+            </div>
+          `;
+        }).join("") : `<div style="padding:18px;text-align:center;color:var(--jade);font-weight:600;">✅ 当前正文与粗稿基准完全一致，暂无改动（洗稿贴回正文区后即可看到红绿对照）。</div>`}
+      `;
+
+      const chk = document.getElementById("chkDiffOnlyChanged");
+      if (chk) chk.addEventListener("change", () => { uiState.diffOnlyChanged = chk.checked; renderDiffLens(); });
+
+      const btnReset = document.getElementById("btnDiffResetBase");
+      if (btnReset) btnReset.addEventListener("click", () => {
+        data.currentDraft.baseDraft = data.currentDraft.content;
+        scheduleSave();
+        renderDiffLens();
+        showToast("已用当前正文更新粗稿基准");
+      });
+
+      const btnRevAll = document.getElementById("btnDiffRevertAll");
+      if (btnRevAll) btnRevAll.addEventListener("click", () => {
+        openConfirm("整章退回粗稿", "将把当前正文完整恢复为「粗稿基准」的内容（会先留一份本地快照）。确定继续？", async () => {
+          await saveDraftSnapshot("整章退回粗稿前留底");
+          data.currentDraft.content = data.currentDraft.baseDraft;
+          const editorEl = document.getElementById("draftContent");
+          if (editorEl) editorEl.value = data.currentDraft.content;
+          refreshTelemetry();
+          scheduleSave();
+          renderDiffLens();
+          showToast("已整章退回粗稿基准");
+        });
+      });
+
+      wrap.querySelectorAll("[data-diff-revert-pair]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const curIdx = Number(btn.dataset.diffRevertPair);
+          const baseIdx = Number(btn.dataset.diffBaseIdx);
+          const nextCur = curParas.slice();
+          if (curIdx >= 0 && curIdx < nextCur.length && baseIdx >= 0 && baseIdx < baseParas.length) {
+            nextCur[curIdx] = baseParas[baseIdx];
+            data.currentDraft.content = nextCur.join("\n\n");
+            const editorEl = document.getElementById("draftContent");
+            if (editorEl) editorEl.value = data.currentDraft.content;
+            refreshTelemetry();
+            scheduleSave();
+            renderDiffLens();
+            showToast(`P${String(curIdx + 1).padStart(3, "0")} 已退回粗稿`);
+          }
+        });
+      });
+
+      wrap.querySelectorAll("[data-diff-restore-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const baseIdx = Number(btn.dataset.diffRestoreDel);
+          const insAt = Number(btn.dataset.diffInsertAt);
+          const nextCur = curParas.slice();
+          if (baseIdx >= 0 && baseIdx < baseParas.length) {
+            nextCur.splice(Math.max(0, Math.min(insAt, nextCur.length)), 0, baseParas[baseIdx]);
+            data.currentDraft.content = nextCur.join("\n\n");
+            const editorEl = document.getElementById("draftContent");
+            if (editorEl) editorEl.value = data.currentDraft.content;
+            refreshTelemetry();
+            scheduleSave();
+            renderDiffLens();
+            showToast("已恢复被删掉的粗稿段落");
+          }
+        });
+      });
+
+      wrap.querySelectorAll("[data-diff-drop-add]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const curIdx = Number(btn.dataset.diffDropAdd);
+          const nextCur = curParas.slice();
+          if (curIdx >= 0 && curIdx < nextCur.length) {
+            nextCur.splice(curIdx, 1);
+            data.currentDraft.content = nextCur.join("\n\n");
+            const editorEl = document.getElementById("draftContent");
+            if (editorEl) editorEl.value = data.currentDraft.content;
+            refreshTelemetry();
+            scheduleSave();
+            renderDiffLens();
+            showToast("已删掉该新增段落");
+          }
         });
       });
     }
@@ -4843,20 +5126,49 @@ textarea {
       showToast(`已从全书与18组示范池重新抽样（示范：${pw.map(x => x.title).join(" / ")}）`);
     });
 
-    if (uiState.provOpen) renderProvenanceLens();
+    const btnSaveBase = document.getElementById("btnSaveBaseDraft");
+    if (btnSaveBase) {
+      btnSaveBase.addEventListener("click", () => {
+        if (!(data.currentDraft.content || "").trim()) {
+          showToast("当前正文区还是空的，请先贴入窗口A生成的粗稿再点保存");
+          return;
+        }
+        data.currentDraft.baseDraft = data.currentDraft.content;
+        scheduleSave();
+        renderDraft(root);
+        showToast("已存为粗稿基准！现在去窗口B洗稿并贴回，就能点【🔍 对比洗稿改动】");
+      });
+    }
+    const selRecPw = document.getElementById("draftRecipePw");
+    if (selRecPw) {
+      selRecPw.addEventListener("change", () => {
+        uiState.washPairwiseCount = selRecPw.value;
+        persistWashRecipePrefs();
+        renderDraft(root);
+      });
+    }
+    const selRecRule = document.getElementById("draftRecipeRule");
+    if (selRecRule) {
+      selRecRule.addEventListener("change", () => {
+        uiState.washRuleMode = selRecRule.value;
+        persistWashRecipePrefs();
+        renderDraft(root);
+      });
+    }
+
     if (uiState.radarOpen) renderRadarLens();
+    if (uiState.diffOpen) renderDiffLens();
 
     document.getElementById("btnToggleRadar").addEventListener("click", () => {
       uiState.radarOpen = !uiState.radarOpen;
-      if (uiState.radarOpen) uiState.provOpen = false;
+      if (uiState.radarOpen) uiState.diffOpen = false;
       uiState.radarEditingIdx = -1;
       renderDraft(root);
     });
 
-    document.getElementById("btnToggleProvenance").addEventListener("click", () => {
-      uiState.provOpen = !uiState.provOpen;
-      if (uiState.provOpen) uiState.radarOpen = false;
-      uiState.provEditingPid = null;
+    document.getElementById("btnToggleDiff").addEventListener("click", () => {
+      uiState.diffOpen = !uiState.diffOpen;
+      if (uiState.diffOpen) uiState.radarOpen = false;
       renderDraft(root);
     });
 
@@ -4872,7 +5184,7 @@ textarea {
       const nextNumStr = curNum ? `第${curNum + 1}章` : data.currentDraft.num;
       openConfirm(
         "清空开新章（完整清理）",
-        `系统会先为当前正文自动保存一份本机快照，然后彻底清空正文、旧标题、旧备忘、hardPinned 锁定句、provenance 溯源及返工勾选，并将章号顺延至 ${nextNumStr}。确定继续？`,
+        `系统会先为当前正文自动保存一份本机快照，然后彻底清空正文、粗稿基准、旧标题、旧备忘、已钉死句子及返工勾选，并将章号顺延至 ${nextNumStr}。确定继续？`,
         async () => {
           await saveDraftSnapshot("清空开新章前自动留底");
           const nextChObj = curNum ? data.chapters.find(c => parseChNum(c.num || c.id) === curNum + 1) : null;
@@ -4883,6 +5195,7 @@ textarea {
             status: "待动笔",
             notes: "",
             content: "",
+            baseDraft: "",
             pinnedSpans: { hardPinned: [], softPinned: [] },
             provenance: [],
             selectedMicroCards: [],
@@ -4891,8 +5204,8 @@ textarea {
               active: false, mode: "partial_plot", instruction: "", keepGuidance: "", cascadeChapters: 0, unlockHardPinned: false, updatedAt: ""
             }
           };
-          uiState.provOpen = false;
           uiState.radarOpen = false;
+          uiState.diffOpen = false;
           scheduleSave();
           renderDraft(root);
           showToast(`已开新章 ${nextNumStr}${nextChObj && nextChObj.title ? "《" + nextChObj.title + "》" : ""}（旧稿已入本机快照）`);
@@ -4967,6 +5280,23 @@ textarea {
           </label>
           <button class="btn btn-sm" id="btnWashReroll">🎲 换一批样本</button>
           <button class="btn btn-sm" id="btnWashResetCd" title="已冷却：望长天 ${cdWctLen} 章 / 散修一卷 ${cdVol1Len} 章">🔄 重置防重冷却（${cdWctLen + cdVol1Len}）</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--border);">
+          <strong>⚙️ 洗稿配方：</strong>
+          <label>改句示例：
+            <select id="washRecipePw" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+              <option value="3" ${String(uiState.washPairwiseCount) === "3" ? "selected" : ""}>放 3 组改句示例</option>
+              <option value="2" ${String(uiState.washPairwiseCount) === "2" ? "selected" : ""}>放 2 组改句示例</option>
+              <option value="0" ${String(uiState.washPairwiseCount) === "0" ? "selected" : ""}>不放（只看原著直洗）</option>
+            </select>
+          </label>
+          <label>附带规则：
+            <select id="washRecipeRule" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+              <option value="all" ${uiState.washRuleMode === "all" ? "selected" : ""}>换词表 + 节奏提示都带</option>
+              <option value="swap_only" ${uiState.washRuleMode === "swap_only" ? "selected" : ""}>只带换词表</option>
+              <option value="none" ${uiState.washRuleMode === "none" ? "selected" : ""}>全不带（纯看原著手感）</option>
+            </select>
+          </label>
         </div>
 
         <div class="bm-pick-grid" id="bmPickCards">
@@ -5130,6 +5460,10 @@ textarea {
       uiState.washFullChapter = e.target.checked;
       renderWash(root);
     });
+    const wRecPw = document.getElementById("washRecipePw");
+    if (wRecPw) wRecPw.addEventListener("change", () => { uiState.washPairwiseCount = wRecPw.value; persistWashRecipePrefs(); });
+    const wRecRule = document.getElementById("washRecipeRule");
+    if (wRecRule) wRecRule.addEventListener("change", () => { uiState.washRuleMode = wRecRule.value; persistWashRecipePrefs(); });
     document.getElementById("btnWashReroll").addEventListener("click", () => {
       pickBenchmarkSamples(true);
       const det = detectDraftScene();
@@ -5899,9 +6233,7 @@ textarea {
           if (remoteMs && (!localKnownMs || remoteMs > localKnownMs + 2000)) {
             reasons.push(`云端修改时间（${new Date(remoteMs).toLocaleString()}）晚于本机上次同步基准`);
           }
-          if (remoteStats.prov > 0 && localStats.prov === 0) {
-            reasons.push(`云端含 ${remoteStats.prov} 段溯源数据，而本机为 0`);
-          }
+
           if (remoteStats.ch > localStats.ch) {
             reasons.push(`云端共 ${remoteStats.ch} 章，多于本机的 ${localStats.ch} 章`);
           }
@@ -6383,6 +6715,8 @@ textarea {
     if (rawPrefs) {
       try { prefs = Object.assign(prefs, JSON.parse(rawPrefs)); } catch (e) {}
     }
+    if (prefs.washPairwiseCount !== undefined) uiState.washPairwiseCount = String(prefs.washPairwiseCount);
+    if (prefs.washRuleMode) uiState.washRuleMode = String(prefs.washRuleMode);
     applyTheme();
     updateSyncIndicator(driveCfg.scriptUrl ? "ok" : "");
 
