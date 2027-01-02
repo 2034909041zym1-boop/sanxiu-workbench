@@ -1633,7 +1633,7 @@ textarea {
     diffOpen: false,
     diffOnlyChanged: true,
     washScene: "auto",
-    washSource: "dual",
+    washSource: "wct",
     washRange: "p1",
     washFullChapter: false,
     washPairwiseCount: "3",
@@ -1753,6 +1753,7 @@ textarea {
         hardFacts: (raw.baibaiBook && Array.isArray(raw.baibaiBook.hardFacts)) ? raw.baibaiBook.hardFacts : []
       }),
       craftChecklist: Array.isArray(raw.craftChecklist) ? raw.craftChecklist : [],
+      preWriteRules: Array.isArray(raw.preWriteRules) ? raw.preWriteRules : [],
       _workbenchChanges: Array.isArray(raw._workbenchChanges) ? raw._workbenchChanges : []
     });
     if (!Array.isArray(out.meta.pendingArchiveChapters)) out.meta.pendingArchiveChapters = [];
@@ -3339,7 +3340,7 @@ textarea {
     const paras = (text || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
     const avg = paras.length ? (clean.length / paras.length) : 0;
 
-    const V4_SP_RE = /挑眉|眯起眼|冷笑|轻笑|冷哼|唇角|嘴角|指尖|喉结|瞳孔|脚步一顿|呼吸一滞|神色微变|眉头一皱|目光一凝|压低嗓音|说罢|话音未落|下一刻|几乎同时/g;
+    const V4_SP_RE = /眯起眼|冷笑|唇角|嘴角|指尖|瞳孔|脚步一顿|呼吸一滞|神色微变|眉头一皱|目光一凝|压低嗓音|说罢|话音未落|下一刻|几乎同时/g;
     let dlgParas = 0;
     let bareDlgParas = 0;
     let long40Paras = 0;
@@ -3431,28 +3432,25 @@ textarea {
 
   const DEFAULT_BENCHMARK_STYLE_KIT = {
     hardRules: [
-      "【素净白描·禁顿号长定语】严禁“沾着湿泥、边缘磨得发亮的黄铜钗子”式顿号叠定语；拆成“先写动作 + 独立短白描”。急迫打斗瞬间禁超 8 字前置定语。",
-      "【禁 AI 分数词与拧巴微副词】严禁“暖了半分 / 挺直了三分 / 重了三分 / 沉了三分”；严禁“极轻地 / 极慢地 / 一丝 / 一抹 / 硬生生 / 宛如 / 仿佛”；同向修饰二选一。",
-      "【禁辩证腔与否定排比】严禁“不是……而是……”、“没有看A，也没有看B，落在C”、“这哪是X，分明是Y”；删前两个否定，直写目标。",
-      "【禁旁白点题与心理直白词】严禁“心中一惊 / 心里明白 / 意思再明白不过 / 不禁感叹 / 账得算明白”；改用微动作、视线移动、生理反应与台词推演。",
-      "【禁写诗式连续碎换行】均段 22–28 字，40 字以上长段保持 16%–26%；连续非对话极短段（≤10字）不超过 3 段，普通动作合段写。",
-      "【放行白名单·不矫枉过正】自然叙事词如“冷哼一声”“淡淡道”“挑了挑眉”“笑了笑”允许低频自然使用；严禁“铁锈味”（改用血气/血腥气）。"
+      "【《望长天》外壳×内核反差】用冷峻克制的书面分镜写环境与压迫，切入心理判断时无缝转为冷静直球大白话或冷幽默短句；正常放行《望长天》高频词（抬眸/垂眸/轻笑/缓缓/一抹/一丝/仿佛/仿若/沉默/片刻/旋即/喉结），严禁强行改成乡土评书腔。",
+      "【《望长天》断奏节拍与对话排版】允许半句悬停单独成段（如“但是，”“说到这，”“可这一次不同。”）与自问自答式冷拆解；多用“神态/动作 + 冒号 + 换行另起引语”和简短冷场停顿，不硬凑匀速对称双短句。",
+      "【保留硬禁令·禁辩证排比与 AI 尺子腔】严禁“不是……而是……”、“没有看A，也没有看B，落在C”、“这哪是X，分明是Y”等 AI 辩证排比腔；严禁给情绪/状态硬标刻度（暖了半分/重了三分/挺直三分；正常熟语放行）。",
+      "【删假特效、删群演播音腔、删段尾总结】破境/威压用过往经历做冷峻参照系对比或写真实天地景物变化，严禁踩雪无痕、无风自垂、暗金竖瞳缩成细针、孤影融进暮色等烂俗特效与抒情收尾；砍掉“满堂嗡嗡议论/茶客交头接耳”类群演走流程和段尾“原来如此/显而易见”解释句。",
+      "【素净去冗余与永久禁词】严禁“铁锈味”（改用血气/血腥气）；砍掉顿号长定语、走路进门/炭盆香烟固定布景与熟人外貌重复打卡；保留生动克制的实景动作白描（如提壶添茶水柱弧线）。"
     ],
     swapDict: [
+      { cat: "辩证排比(严禁)", bad: "不是突破，甚至不是借势，而是彻底斩断了退路 / 这哪是雪中送炭，分明是买命", good: "彻底斩断所有退路之后强行跨过天听的死志 / 这是拿钱买命呢", tip: "严格禁用“不是…而是…”“这哪是…分明是…”等 AI 辩证腔" },
+      { cat: "否定排比(严禁)", bad: "没有看桌上的银票，也没有看刀斧手，目光落在茶碗上", good: "视线落在桌上的茶碗上", tip: "删掉前两个否定，直写落点" },
+      { cat: "AI刻度尺腔", bad: "屋里气氛暖了半分 / 脊背挺直了三分 / 伤又重了三分", good: "屋里没那么冷了 / 他直起腰 / 丹田的伤又重了些", tip: "禁情绪/状态刻度尺；正常熟语（没有半分人样/几分诧异）放行" },
       { cat: "顿号长定语", bad: "一根沾着湿泥、边缘磨得发亮的黄铜钗子", good: "她扶了扶发髻。那根黄铜钗子边缘磨亮了，还沾着点湿泥", tip: "先写动作，再用独立短白描" },
-      { cat: "急迫前置定语", bad: "方才还说要攒钱打银长命锁的小妇人猛地扑了过来", good: "小妇人扑了过来", tip: "生死打斗瞬间禁超 8 字前置定语" },
-      { cat: "AI分数词", bad: "屋里气氛暖了半分 / 脊背挺直了三分 / 伤又重了三分", good: "屋里没那么冷了 / 他直起腰 / 丹田的伤又重了些", tip: "禁用半分/三分/七分等量词腔" },
-      { cat: "拧巴微副词", bad: "极轻地叹了口气 / 极慢地放慢语速 / 微微一顿 / 一丝 / 一抹", good: "轻叹一声 / 放缓语速 / 停住手 / 删掉一丝一抹直写名词", tip: "删拧巴修饰，同向修饰二选一" },
-      { cat: "否定排比", bad: "没有看桌上的银票，也没有看刀斧手，目光落在茶碗上", good: "他的目光落在茶碗上", tip: "删前两个否定，直写落点" },
-      { cat: "辩证腔/职场话", bad: "这哪是雪中送炭，分明是把人当一次性耗材买断", good: "这是拿钱买命呢", tip: "用大白话短句，禁现代职场黑话" },
-      { cat: "AI酷哥套词", bad: "眼皮没抬 / 嘴角勾起一抹弧度 / 瞳孔微缩 / 没温度的眼睛 / 半拍都没乱", good: "手下没停 / 视线斜过去 / 停住半息 / 盯着对方看了两息", tip: "改用真实物理停顿与视线移动" },
-      { cat: "心理直白词", bad: "心中一惊 / 心里十分震惊 / 心中暗忖 / 意思再明白不过", good: "手停在半空 / 喉结动了动 / 指节发白 / 茶盏磕在桌沿上", tip: "用生理反应和动作替代心理说明书" },
-      { cat: "陈旧比喻", bad: "弯得像一张拉满的弓 / 宛如实质 / 如潮水般涌来 / 仿佛凝固", good: "佝着腰小跑 / 压得人喘不过气 / 屋里霎时安静下来", tip: "精准白描动词胜过“像/仿佛/宛如”" },
-      { cat: "打斗油腻词", bad: "硬生生接下 / 青筋暴突 / 肌肉坟起 / 撕心裂肺地嘶吼", good: "虎口崩裂 / 退了半步 / 嗓子哑了 / 咬牙顶住", tip: "重伤先写结果、声响与冷峻触感" },
-      { cat: "说教假金句", bad: "账得算明白，平安比金子贵，他绝不是因为怕死才退", good: "他退了一步，手按在刀柄上", tip: "动作和台词落定即收笔，不补情绪尾巴" },
-      { cat: "过场慢镜头", bad: "热茶顺着喉咙滑下去，五脏六腑顿时暖和起来", good: "他灌了口茶，放下碗", tip: "吃喝过场一笔带过，不写美食番特写" },
-      { cat: "词域与禁词", bad: "浓重的铁锈味 / 机械短促腔“要是丢了，麻烦。”", good: "浓重的血气 / “这东西要是丢了，大伙儿都得掉脑袋。”", tip: "永久禁铁锈味；古人对话贴身份与生死" },
-      { cat: "冒号对话堆砌", bad: "他沉声道：“……” / 她冷笑道：“……”（全章十几处）", good: "直接裸对话，或先写动作换行接台词，行内 `：“` 控制 ≤6 次", tip: "让动作和裸对话撑起对话呼吸" }
+      { cat: "群演播音腔", bad: "茶寮内开始议论起来。满堂顿时嗡嗡议论起来，茶客们交头接耳，叹气声此起彼伏", good: "外墙海捕文书浆糊未干，堂内议论已压不住。闻言，几桌茶客顿时静了下来", tip: "砍掉舞台剧群演提示语，直接进对话与冷场" },
+      { cat: "玄幻假特效", bad: "北风骤然停死，枯叶凭空悬在半空，脚下泥土裂开细纹却不惊浮尘，暗金竖瞳缩成细针", good: "荒草仍在北风里伏倒，唯独身周十丈内枯叶骤然缓了拍子。在广德府时他尚不过困兽犹斗，可这一次不同", tip: "用过往参照系对比与实景细节立压迫，去廉价特效" },
+      { cat: "抒情烂尾", bad: "他咽了口唾沫，紧了紧刀柄闷声跟上。两道孤影拉长，融进漫天暮色里", good: "他盯着前方背影看了两息，吐出一口白气，拎起长刀跟了上去", tip: "干脆落动作收笔，严禁中学生暮色抒情定格" },
+      { cat: "段尾总结句", bad: "原来如此，白日里那碗汤都有了着落 / 账得算明白，平安比金子贵", good: "线索与动作落定立刻停笔，或补一句极短冷判词（如“有点意思。”）", tip: "严禁替读者复述因果与说教" },
+      { cat: "熟人打卡复述", bad: "身形魁梧、左臂已断、空荡荡青袖打结的陈松璋提刀上前", good: "陈松璋提刀上前", tip: "老角色与熟道具一律简写，不重复定妆介绍" },
+      { cat: "布景样板间", bad: "屋里门窗紧闭，炭盆烧得正旺，降真香青烟笔直上升", good: "司礼监值房。", tip: "换场直接单列短地名，砍掉固定炭盆香烟布景" },
+      { cat: "大人物保姆话", bad: "传令京郊三十里撤掉明桩，全换暗桩沿官道分段埋伏，务必无声灭口", good: "“我不希望在朱雀门前见到他。”", tip: "上位者只划底线结果，不提杀字与战术细节" },
+      { cat: "永久禁词", bad: "浓重的铁锈味 / 机械短促腔“要是丢了，麻烦。”", good: "浓重的血气 / “这东西要是丢了，大伙儿都得掉脑袋。”", tip: "永久禁用铁锈味；贴合身份分寸" }
     ],
     lensCards: [
       { id: "卡A", tag: "悬疑压迫", name: "未知压迫 / 悬疑惊悚", seq: "1.不起眼小动作触发 → 2.先写局部诡异事实（绝不写吓坏了） → 3.两三短拍拉近揭示全貌 → 4.静态画面反差冷峻留白" },
@@ -3711,11 +3709,19 @@ textarea {
 
     const lines = [];
     lines.push(`【窗口 A 任务：写第 ${curN} 章《${d.title || (chObj && chObj.title) || "待定"}》剧情粗稿】`);
-    lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 用《望长天》+《散修第一卷》专门洗词）。");
-    lines.push("【3 条高频避雷（写粗稿时直接避开）】");
-    lines.push("1. 禁会计师报数与熟人打卡复述：聊灾情旧账用符合身份的概括话带过，别反复精准报“两百多万/八十万/五十万”；熟面孔再次出场别每次重新描写衣着外貌和断臂设定。");
-    lines.push("2. 禁大人物保姆式下令：杨玄礼等顶级上位者只点结果与底线，不事无巨细交代几十里布防细节。");
-    lines.push("3. 禁样板间转场：切场景直接落地点与人物动作，别每次堆砌“门窗紧闭、炭盆烧旺、香烟笔直”等固定布景。");
+    lines.push("要求：专心把剧情事件、人物立场、信息差、打斗物理逻辑和对话推进写对（约 2,200–2,600 字）。不要堆砌华丽辞藻、不要替读者科普背景，写完直接输出纯净正文即可（文风稍后我会在窗口 B 按《望长天》拆骨重构）。");
+    const preRules = Array.isArray(data.preWriteRules) && data.preWriteRules.length ? data.preWriteRules : [];
+    if (preRules.length) {
+      lines.push("【写前硬要求（与存档 preWriteRules 实时同步）】");
+      preRules.forEach((pr, idx) => {
+        lines.push(`${idx + 1}. ${pr.title || pr.id}：${pr.how || ""}`);
+      });
+    } else {
+      lines.push("【3 条高频避雷（写粗稿时直接避开）】");
+      lines.push("1. 禁会计师报数与熟人打卡复述：聊灾情旧账用概括话带过；熟面孔出场别重复报外貌和断臂设定。");
+      lines.push("2. 禁大人物保姆式下令：顶级上位者只划底线结果，不事无巨细交代布防细节。");
+      lines.push("3. 禁样板间转场：切场景直接落短地名与动作，别堆“门窗紧闭、炭盆烧旺”等固定布景。");
+    }
     if (arev.active && (arev.instruction || arev.keepGuidance || arev.mode === "full_rewrite")) {
       const modeMap = {
         style_only: "仅微调文风",
@@ -3790,29 +3796,29 @@ textarea {
 
   const SANXIU_PAIRWISE_POOL = [
     // 打斗血战 (3)
-    { id: "PW-F1", tag: "打斗血战", title: "声画延迟与冷淡收束", bad: "黑衣女子眼神骤然一冷，磅礴剑意如潮水般涌出，一剑硬生生将青筋暴突的焱灵蟒斩成两截，铁锈味弥漫。她缓缓收剑，冷声道：“你在做什么？”", good: "无声间，一道贯穿山洞的斩痕出现在洞口内壁，外面的阴雨清晰可见。\n洞口挣扎的焱灵蟒忽然僵住。\n冉青墨归剑入鞘，转身看向许元：“你在做什么？”\n声线落下，身后蟒首斜滑落地。" },
-    { id: "PW-F2", tag: "打斗血战", title: "极简断臂战力差", bad: "话音未落，许元瞳孔骤然微缩，一股剧痛如潮水般席卷全身，他惊恐地低下头，不敢置信地看着自己鲜血喷涌的右臂断口，心中掀起了惊涛骇浪。", good: "咚。\n重物坠地的闷响自右耳传来。\n侧眸望去，许元在脚边看到了一只手。一只攥着树种的右手。\n回眸瞥向自己右臂，那里已然空空如也。" },
-    { id: "PW-F3", tag: "打斗血战", title: "稀松平常写出压迫感", bad: "许长歌周身剑意暴涨，青袍猎猎作响，长剑化作撕裂长空的璀璨流光硬生生刺出。一旁冉青墨咽了口唾沫，紧了紧剑柄，眼中满是震撼。", good: "很是稀松平常的一剑。\n见到这一剑，冉青墨握着黑剑的手不受控制地发紧发颤。\n抬手，刺出，命中。\n一切都理所当然。无法被躲开的剑。" },
+    { id: "PW-F1", tag: "打斗血战", title: "去玄幻假特效改用声画延迟", bad: "黑衣女子眼神骤然一冷，磅礴剑意激荡而出，四周落叶凭空悬在半空。她一剑将妖蟒斩成两截，血气弥漫。随后缓缓收剑，冷冷说道：“你在做什么？”", good: "无声间，一道贯穿山洞的斩痕浮现在洞口内壁，外面的阴雨清晰可见。\n洞口挣扎的妖蟒忽然僵住。\n女子归剑入鞘，侧眸看向他，语气平淡：\n“你在做什么？”\n话音落下，身后蟒首才斜滑落地。" },
+    { id: "PW-F2", tag: "打斗血战", title: "去生理反应堆砌改极简断肢", bad: "话音未落，他瞳孔骤然缩成细针，剧痛瞬间席卷全身。他惊骇地低下头，不敢置信地看着自己鲜血喷涌的断臂，冷汗顺着额角滑落。", good: "咚。\n重物坠地的闷响自右耳传来。\n侧眸望去，他在脚边看到了一只手。一只攥着玉符的右手。\n回眸瞥向自己右臂，那里已然空空如也。" },
+    { id: "PW-F3", tag: "打斗血战", title: "用过往参照系立绝对战力差", bad: "来人周身威压如山崩海啸般压下，脚下青石寸寸龟裂，狂风骤然停死。他紧握刀柄，呼吸一滞，意识到对方恐怖得难以抗衡。", good: "仅是这一瞬对视，他便觉一股凉意从脚心直窜后脑。\n先前在府城交手，哪怕油尽灯枯之际面对那具分身，也不过是被算计耗空灵力的憋屈。\n可这一次不同。\n也许会死？\n不对，应该说一定会死。" },
     // 权谋官场 (3)
-    { id: "PW-P1", tag: "权谋官场", title: "慢动作铺垫接突刺翻脸", bad: "许元眸光微闪，极慢地拎起酒壶斟满一杯，声音低沉极具压迫感道：“前者是边军，后者是百姓。”话音落定气氛凝重三分，他猛地拍桌质问宗主。", good: "许元抬起面前的酒壶倒上一杯，慢条斯理道：“前者是为守山死去的边军，后者是死于妖口的百姓数目。”\n“咚！”\n酒壶往面前一拍，酒水泼在地上：“他们每个人都有家人，宗主大人，您现在感受到他们亲人的情绪了么？”" },
-    { id: "PW-P2", tag: "权谋官场", title: "极简因果白描冷讽", bad: "周琛没有看雨，也没有看茶，嘴角勾起意味深长的冷笑缓缓解释道：“这哪是监天司不作为，分明是国库空虚没钱招人，背后缘由自然不言而喻。”", good: "周琛不再沉默，笑了笑：“因为朝廷没钱。”\n因为没钱，所以监天司没人，所以管不过来。\n至于为何没钱？\n呵呵。" },
-    { id: "PW-P3", tag: "权谋官场", title: "退礼敲打恩威并施", bad: "许元唇角勾起弧度，心里明白周琛肉疼极了，故意把玩半晌后嘴角含笑地将玉瓶丢回，语重心长地说道：“突破瓶颈绝非易事，你还是留着自用吧。”", good: "许元把玉瓶拿在手里转了两圈，随手扔了回去。\n周琛手忙脚乱接住，愣在原地。\n许元转身离开，只留一句：“入境瓶颈不容易过，这消元散周先生还是留着自己用吧。”" },
+    { id: "PW-P1", tag: "权谋官场", title: "大人物划底线改掉保姆式下令", bad: "大太监脸色一沉，压低声音吩咐道：“立刻传令京郊三十里撤掉明桩，全换暗桩沿官道分段埋伏，务必在入城前无声灭口，绝不能让他靠近朱雀门。”", good: "白发老太监垂眸撇去茶沫，语气平淡得像在聊今日的天气：\n“传话下去，京郊那帮人太吵了。”\n说到这，\n他抬眸瞥了阶下心腹一眼，缓缓道：\n“我不希望在朱雀门前见到他。”" },
+    { id: "PW-P2", tag: "权谋官场", title: "剥皮见骨的二选一死局拆解", bad: "谋士嘴角勾起冷笑，耐心解释道：“我们这么做就是为了逼他现身，如果他不现身肯定守不住，如果现身就坐实了通敌罪名，真是进退两难的妙计。”", good: "中年儒生轻摇折扇，语气幽然：\n“若是不现身，仅凭城防大阵根本挡不住那几位大人，她必死。”\n“若是现身，便坐实了私通外敌的罪名，即便侥幸活下来，威望也将一落千丈。”\n说到这，他轻笑一声：\n“无论怎么选，都已经是将军了。”" },
+    { id: "PW-P3", tag: "权谋官场", title: "砍茶楼群演走流程改自问自答冷场", bad: "茶寮内开始议论起来，茶客们交头接耳，叹气声此起彼伏。提到太玄门，厅内瞬间安静下来，几个铺户默契地闭了嘴，只管低头喝茶。", good: "话落，几名原本还在搭腔的铺户脸色微妙一变，默契地低头喝茶。\n骂知府有问题么？\n当然没有问题。朝廷定了性的钦犯，不跟着骂几句，难道还要替他喊冤不成？\n但是，\n扯到正月初二太玄门前那颗掉在地上的脑袋，这茶就没法安心喝下去了。" },
     // 悬疑压迫 (3)
-    { id: "PW-S1", tag: "悬疑压迫", title: "局部视线阶梯揭秘", bad: "许元心中突然升起一股不祥预感，下意识回头一看，顿时吓得魂飞魄散、浑身冰凉——只见那尊巨大的石佛不知何时竟诡异地悄无声息站到了他身后！", good: "许元下意识回眸瞥了一眼。\n他看到了一双腿。和他站起身一般高的小腿。\n视线一点点上移，那尊石质巨佛不知何时离了莲台，悄无声息站在了他身后。" },
-    { id: "PW-S2", tag: "悬疑压迫", title: "静谧反差砸物证", bad: "月光洒在雪山上，画面美得令人窒息。然而下一瞬许元呼吸一滞，惊骇地发现他方才坐过的位置竟赫然留着一道触目惊心、深可见骨的恐怖剑痕！", good: "月光下的雪山里，黑衣女子与白虎相对而立，安静和谐。\n许元的目光却落在大白虎背后。\n那里，他方才坐过的位置，一道深可见骨的裂口赫然入目。" },
-    { id: "PW-S3", tag: "悬疑压迫", title: "反派眼神抓包不拆穿", bad: "许元锐利的目光扫过满场低眉顺眼的杂役，瞬间敏锐捕捉到角落那人眼底一闪而过的异常平静，心中暗自警觉：这绝非普通长工该有的神态！", good: "只是一瞬，他看清了那人的眼神。\n没有惊慌，只有平静，甚至带着点居高临下的打量。\n这种眼神出现在穷酸书生眼里不稀奇，出现在府里长工身上，就有意思了。" },
+    { id: "PW-S1", tag: "悬疑压迫", title: "视线阶梯推进取代心中一惊", bad: "他心里突然升起一阵强烈的不安，下意识猛地回头，顿时吓得浑身发凉，发现那尊巨佛不知何时竟悄无声息站在了自己身后。", good: "他下意识回眸瞥了一眼。\n视线里多出了一双腿。和他站起身一般高的小腿。\n目光一点点上移，那尊石质巨佛不知何时离了莲台，就这么悄无声息立在他身后。" },
+    { id: "PW-S2", tag: "悬疑压迫", title: "静谧画风反差砸死物证", bad: "雪夜山顶静谧无声，画面显得格外祥和。然而下一刻他呼吸一滞，惊骇地发现刚才自己坐过的位置留着一道触目惊心的剑痕。", good: "月光下的山脊安静得过分，黑衣女子与白虎相对而立。\n他的视线却落在大白虎背后。\n那里，他方才坐过的位置，一道深可见骨的裂口赫然入目。" },
+    { id: "PW-S3", tag: "悬疑压迫", title: "反派眼神抓包加冷静拆解", bad: "他锐利的目光扫过院中杂役，瞬间捕捉到角落那人眼底一闪而过的异样平静，心中暗自警觉起来：这人绝非普通长工。", good: "只是一瞬，他看清了那人的眼神。\n没有惊慌，只有平静，甚至带着一抹居高临下的打量。\n这种眼神出现在世家子弟眼里不稀奇，出现在府里端茶倒水的长工身上，就有意思了。" },
     // 对话扯淡 (3)
-    { id: "PW-D1", tag: "对话扯淡", title: "正经起手接物理打断", bad: "许元嘴角微微一勾，心中飞快盘算着脱身说辞。然而下一瞬他的笑容硬生生僵在脸上，只见黑衣女子竟收起宝剑，弯腰捡起一根粗糙的木棍。", good: "许元冲她微微一笑，心里刚起好腹稿。\n笑容一僵。\n冉青墨收剑入鞘，默默弯腰，把地上那根又粗又长的木棍拎回了手里。" },
-    { id: "PW-D2", tag: "对话扯淡", title: "极简冷场父子/上下级", bad: "少年略显局促地开口汇报自己已破入八品，对面沉默片刻，中年男子声音平稳得没有半分情绪波动地应了一声，随后又补充夸奖了一句。", good: "“那个……我八品了。”\n沉寂两息，玉球微闪，沉稳的男声传过来，平得听不出喜怒：\n“嗯。”\n停了一停，对方似乎觉着太冷淡，又补了一句：\n“很不错。”" },
-    { id: "PW-D3", tag: "对话扯淡", title: "轻描淡写打断长篇铺垫", bad: "长兄无奈地看了一眼父亲，耐心细致地向弟弟解释对方十余年前的显赫来历，却接连两次被对方不耐烦地直接打断，气得他攥紧了双拳。", good: "“此人颇不简单，十余年前我在江南曾与他同游——”\n“这事我知道。”\n“十三年前天元大会上，我与他——”\n“这也知道。”\n对面叹了口气：“你能不能直接说重点？”" },
+    { id: "PW-D1", tag: "对话扯淡", title: "冷幽默吐槽接神捕对峙", bad: "女捕头质问他为何不给重伤犯人止血，他自信一笑，解释道自己能感应到对方还活着，随后反过来提醒女捕头再不动手人就真死了。", good: "女捕头略带质询的声音传来：\n“你已将他丹田破坏，为何不给他止血？”\n“……”\n得，又在怀疑他。他回答得干脆利落：\n“此人修为不弱，我可不愿冒险。”\n“我们若晚来片刻，他可就死了。”\n“所以死了么？”\n女捕头一时语塞。他微微一笑：\n“不过你若再不给他止血，他可能真就要死了。”" },
+    { id: "PW-D2", tag: "对话扯淡", title: "简短冷场反差立上下级", bad: "少年略显紧张地禀报自己已顺利破入八品，对面沉默片刻，中年男子语气沉稳毫无波澜地应了一声，随后又补了一句夸奖。", good: "“那个……我八品了。”\n沉寂两息，玉符微闪，沉稳的男声传过来，平得听不出喜怒：\n“嗯。”\n停了一停，对方似乎觉着太冷淡，又补了一句：\n“很不错。”" },
+    { id: "PW-D3", tag: "对话扯淡", title: "直球打断长篇铺垫防播音腔", bad: "幕僚正准备详细向他介绍对方十余年前的显赫来历，却接连两次被他干脆打断，气得幕僚一时说不出话来。", good: "“此人颇不简单，十余年前我在江南曾与他同游——”\n“这事我知道。”\n“十三年前大会上，他以一敌三——”\n“这也知道。”\n对面沉默片刻，叹了口气：\n“你能不能直接说重点？”" },
     // 日常赶路 (3)
-    { id: "PW-R1", tag: "日常赶路", title: "茶楼舆论与暗哨冷场", bad: "书生气得满脸通红大骂宰相，同桌同伴额角渗出冷汗默契地闭嘴挪开。就在他慷慨陈词之际，角落传来冰冷威压的声音：“真当靖江城没有密侦司吗？”", good: "儒生越骂越起劲，没留意同桌几位脸色已黑，悄悄把凳子挪远了半尺。\n长呼一口气正要开下半场，角落忽然冒出个声音：\n“没功名的儒生污蔑朝廷重臣，真当靖江城没有密侦司？”" },
-    { id: "PW-R2", tag: "日常赶路", title: "吃喝过场极简一笔带过", bad: "热茶顺着干涸的喉咙滑下，五脏六腑顿时暖和了三分，连日奔波的疲惫仿佛在这一刻瞬间消散无踪，他长长舒了一口气放下粗糙的陶碗。", good: "他灌了两口热茶，抹抹嘴把碗推开。\n外头雨势没小，屋檐水滴在青石阶上，啪嗒作响。" },
-    { id: "PW-R3", tag: "日常赶路", title: "砍顿号长定语改为先动后描", bad: "她头上斜插着一根沾着湿泥、边缘磨得发亮的黄铜钗子，神色复杂地打量着面前这道风尘仆仆、满身血污的陌生身影。", good: "她伸手扶了扶发髻。那根黄铜钗子边缘早已磨亮，还沾着点湿泥。\n门外站着个满身泥水的汉子，没说话，先往门槛边退了半步。" },
+    { id: "PW-R1", tag: "日常赶路", title: "砍掉炭盆样板间与走路过场", bad: "一行人穿过长廊进了值房。屋里门窗紧闭，炭盆烧得正旺，降真香的青烟笔直上升。他喝了口热茶，暖意顿时顺着喉咙散开。", good: "司礼监值房。\n案头茶雾微散，他灌了两口热茶，将瓷碗推到一旁。\n窗外雨势未小，檐水敲在青石阶上，啪嗒作响。" },
+    { id: "PW-R2", tag: "日常赶路", title: "砍掉熟人外貌重复打卡", bad: "身形魁梧、左臂已断、空荡荡左袖打着死结的陈松璋紧了紧手中长刀，面色沉重地跟在穿着洗得发白青袍的李青身后。", good: "陈松璋提着长刀跟在后头，视线落在前头那道青衫背影上，一路没怎么开口。" },
+    { id: "PW-R3", tag: "日常赶路", title: "砍暮色抒情烂尾改干脆落笔", bad: "余晖沉进城墙背后，他越过驿亭走向灯火渐起的皇城。陈松璋咽了口唾沫，紧了紧刀柄闷声跟上。两道孤影拉长，融进漫天暮色里。", good: "余晖沉落城墙背后，汴京城头渐次亮起灯火。\n他越过驿亭，步子不快，径直朝那座皇城走去。\n陈松璋盯着前头背影看了两息，吐出一口白气，拎起刀跟了上去。" },
     // 情感拉扯 (3)
-    { id: "PW-E1", tag: "情感拉扯", title: "非煽情死别极简留白", bad: "老奴闻言热泪盈眶，声音哽咽颤抖地诉说着一生的忠心与愧疚，随后化作点点流光在残阳如血的余晖中悲壮消散，令人潸然泪下。", good: "“就只有这一句？”\n“染了同袍的血，老奴无颜多说。”\n鬼七摇摇头，魂戒脱手飞来。残阳似血，佝偻虚影立于山林间，最后一次朝帝京方向跪了下去。" },
-    { id: "PW-E2", tag: "情感拉扯", title: "审讯诛心不靠大刑", bad: "许元目光锐利如刀，条理清晰地一步步剖析着恩人巧合救人的阴谋，直击女俘虏内心最脆弱的防线，令她浑身剧烈颤抖、几近崩溃。", good: "“你父母刚死，他恰好路过出手相救，这是不是太巧了？”\n茶壶微微一斜，热水洒在案面。\n“好，我现在就放风出去说要处死你。你猜他会来抢人，还是连夜跑路？”" },
-    { id: "PW-E3", tag: "情感拉扯", title: "一推一拉无声温热", bad: "黑暗中窒息般的绝望如潮水涌来，她娇躯剧烈发颤。就在她即将崩溃之际，一只温暖宽厚的大手温柔握住了她冰凉的纤手，给了她无限安心。", good: "石门轰隆打开，阳光涌进暗道，蒙着眼的她却什么也看不见，只摸着石壁发抖。\n“你不会想自己摸出去吧？”\n笑声从身前传来，那人直接一把攥住了她摸墙的手腕。" }
+    { id: "PW-E1", tag: "情感拉扯", title: "去煽情死别改极简留白", bad: "老奴闻言热泪盈眶，声音哽咽颤抖地诉说着一生的忠心与愧疚，随后化作点点流光在残阳如血的余晖中悲壮消散。", good: "“就只有这一句？”\n“染了同袍的血，老奴无颜多说。”\n鬼七摇了摇头，魂戒脱手飞来。残阳似血，佝偻虚影立于山林间，最后一次朝帝京方向跪了下去。" },
+    { id: "PW-E2", tag: "情感拉扯", title: "审讯诛心靠冷静逻辑链", bad: "他目光如刀，步步紧逼地揭穿恩人巧合救人的阴谋，直击女俘虏内心最脆弱的防线，令她浑身剧烈颤抖几近崩溃。", good: "“你父母刚死，他恰好路过出手相救，这是不是太巧了？”\n茶壶微微一斜，热水洒在案面。他垂眸看着水渍漫开，轻声道：\n“好，我现在就放风出去说要处死你。你猜他会来抢人，还是连夜跑路？”" },
+    { id: "PW-E3", tag: "情感拉扯", title: "一推一拉无声温热不堆心理", bad: "黑暗中窒息般的绝望席卷而来，她娇躯剧烈发颤，几乎彻底崩溃。就在这时，一只温暖的大手稳稳握住了她冰凉的手，给了她无限安心。", good: "石门轰隆打开，阳光涌进暗道，蒙着眼的她却什么也看不见，只扶着石壁发抖。\n“你不会想自己摸出去吧？”\n轻笑声从身前传来，那人直接一把攥住了她摸墙的手腕。" }
   ];
 
   const PW_CD_KEY = "sanxiu_pw_cooldown_v1";
@@ -3893,34 +3899,34 @@ textarea {
     const matchedLens = (kit.lensCards || []).find(l => l.tag === targetTag) || (kit.lensCards && kit.lensCards[0]);
     const pwCnt = Math.max(0, Math.min(3, parseInt(uiState.washPairwiseCount || "3", 10) || 0));
     const ruleMode = uiState.washRuleMode || "all";
+    const srcLabel = uiState.washSource === "wct" ? "纯《望长天》" : (uiState.washSource === "vol1" ? "纯《散修第一卷》" : "《望长天》+《散修第一卷》");
 
     const lines = [];
-    lines.push(`【窗口 B 任务：对标洗稿（${sliced.label} · 只对标《望长天》+《散修第一卷》 · 配方：${getRecipeSummaryText()}）】`);
-    if (pwCnt > 0) {
-      lines.push(`请先对照下面 ${pwCnt} 组【平庸 AI 稿 → 真原著白描】改句示例和原文样本，再把最下面的【待洗粗稿】逐段改成同样的遣词造句与断句呼吸。`);
-    } else {
-      lines.push("请先通读下面《望长天》与《散修生存指南》第一卷的原文样本，吃透它们的白描手感、对话节奏与呼吸感，再把最下面的【待洗粗稿】逐段改写得同样自然耐读。");
-    }
-    lines.push("铁律：");
-    lines.push("1. 严禁增删剧情事件、严禁改动人物身份/伤势/道具/信息差和因果顺序，只换“怎么说、怎么写”。");
-    lines.push("2. 去掉生硬的慢动作描写、顿号长定语、分数词（半分/三分）、否定排比和心理总结，放行自然的低频叙事词（冷哼一声、淡淡道、挑了挑眉、笑了笑），别改得干瘪机械。");
-    lines.push("3. 只输出洗稿后的纯净正文，不要输出任何开场白、修改说明或点评。");
+    lines.push(`【窗口 B 任务：《望长天》风格拆骨重构（${sliced.label} · 参考源：${srcLabel} · 配方：${getRecipeSummaryText()}）】`);
+    lines.push("不要机械地逐句换同义词！请保住粗稿里全部剧情事件、人物身份/伤势/道具、信息差与因果顺序，但彻底拆掉粗稿的 AI 舞台剧骨架和匀速双短句，按下方《望长天》的笔法与节拍重新组织段落和句式。");
+    lines.push("");
+    lines.push("【《望长天》5 条核心笔法（照这个味儿写，一眼去机械感）】");
+    lines.push("1. 外壳冷峻 × 内核直球：环境与压迫用冷冽克制的书面分镜（正常自然使用抬眸/垂眸/轻笑/缓缓/一抹/一丝/仿佛/沉默/片刻/旋即/喉结，别硬掰成乡土评书腔）；切入心理判断时无缝转成冷静大白话或冷幽默自问自答（如“骂知府有问题么？当然没有问题。”）。");
+    lines.push("2. 断奏悬停与长短变速：打破每段 20 字匀速对称双短句（前8字，后8字）；关键转折敢把半句单独成段悬停（如“但是，”“说到这，”“可这一次不同。”），拉出冷硬呼吸感。");
+    lines.push("3. 招牌对话排版：多用“神态/动作 + 冒号 + 换行另起引号”与简短冷场停顿，砍掉“茶寮内开始议论起来 / 满堂嗡嗡 / 交头接耳 / 叹气声此起彼伏”这类群演播音腔。");
+    lines.push("4. 参照系立压迫、去玄幻假特效：写高手威压或破境，优先用过往经历做冷峻对比或实景微变，严禁踩雪无痕、无风自垂、竖瞳缩成细针、孤影融进漫天暮色这类烂俗特效与抒情收尾。");
+    lines.push("5. 铁律底线：严禁“不是……而是……”、“这哪是…分明是…”、“没有看A也没有看B”等 AI 辩证排比腔；严禁情绪刻度尺（暖了半分/重了三分）、严禁“铁锈味”、严禁段尾“原来如此”式总结尾巴。只输出重构后的纯净正文，不要开场白或点评。");
 
     if (pwCnt > 0) {
       lines.push("");
       const pwExamples = pickDynamicPairwise(targetTag, false).slice(0, pwCnt);
-      lines.push(`================ 改句示例（按戏型抽 ${pwExamples.length} 组 · 只学白描节奏，别照搬具体句式和拟声词） ================`);
+      lines.push(`================ 拆骨重构示例（按戏型抽 ${pwExamples.length} 组 · 学节奏与结构拆法，别照搬具体词句） ================`);
       pwExamples.forEach((ex, i) => {
         lines.push(`\n【示例 ${i + 1} · ${ex.tag} · ${ex.title}】`);
-        lines.push(`改前（AI 稿）：\n${ex.bad}`);
-        lines.push(`改后（原著手感）：\n${ex.good}`);
+        lines.push(`改前（机械 AI 稿）：\n${ex.bad}`);
+        lines.push(`改后（《望长天》重构）：\n${ex.good}`);
       });
       savePwCooldown(pwExamples.map(x => x.id));
     }
 
     if (ruleMode === "all") {
       lines.push("");
-      lines.push(`【本场戏型：${targetTag} · 节奏与写法提示】`);
+      lines.push(`【本场戏型：${targetTag} · 补充细则】`);
       (kit.hardRules || []).forEach((r, i) => lines.push(`${i + 1}. ${r}`));
       if (matchedLens) {
         lines.push(`- 画面推进参考（${matchedLens.id} ${matchedLens.name}）：${matchedLens.seq}`);
@@ -3929,21 +3935,21 @@ textarea {
 
     if (ruleMode === "all" || ruleMode === "swap_only") {
       lines.push("");
-      lines.push("【换词对照表】");
+      lines.push("【换词与避雷对照表】");
       (kit.swapDict || []).forEach(row => {
         lines.push(`- ❌ ${row.bad}  →  ✅ ${row.good}（${row.tip || row.cat}）`);
       });
     }
 
     lines.push("");
-    lines.push("================ 同场景原著参考样本（对齐语感与呼吸） ================");
+    lines.push("================ 同场景原著参考样本（重点体会《望长天》的断行呼吸与冷峻反差） ================");
     picks.forEach((p, idx) => {
       const excerpt = trimSampleExcerpt(p.c, 1500);
       lines.push(`\n【样本 ${idx + 1}：《${p.bookName}》第${p.n}章《${p.t}》 · 均段${p.m.avg}字 / 裸对话${p.m.bare}%】`);
       lines.push(excerpt);
     });
     lines.push("");
-    lines.push(`================ 待洗粗稿（${sliced.label} · 开始改写，仅输出纯净正文） ================`);
+    lines.push(`================ 待重构粗稿（${sliced.label} · 保留全部剧情事件，按《望长天》笔法拆骨重写，仅输出纯净正文） ================`);
     lines.push(sliced.text);
 
     recordWashCooldown(picks);
@@ -4049,12 +4055,13 @@ textarea {
   // ==================== Live AI Flavor Radar (Whitelist-Respecting) ====================
   const RADAR_RULES = [
     { level: "red", cat: "永久禁词", re: /铁锈味/g, tip: "永久禁用“铁锈味”，改用“血气 / 血腥气”" },
-    { level: "warn", cat: "AI分数词", re: /(?:暖|冷|沉|重|轻|暗|亮|缓|紧|直|低|高|退|进|慢|快|弱|强|深|浅|松|稳|乱|硬|软)了?(?:半分|一分|两分|三分|五分|七分|几分)/g, tip: "禁 AI 分数词（半分/三分/几分），改用朴素白描或动作" },
+    { level: "warn", cat: "辩证腔/否定排比", re: /(?:不是[^，。！？\n]{1,18}[，,]?而是|这哪是[^，。！？\n]{1,12}[，,]分明是|没有[^，。！？\n]{1,10}[，,]也没有)/g, tip: "严格禁用“不是…而是…”“这哪是…分明是…”等 AI 辩证排比腔" },
+    { level: "warn", cat: "AI刻度尺腔", re: /(?:暖|冷|沉|重|轻|暗|亮|缓|紧|直|低|高|退|进|慢|快|弱|强|深|浅|松|稳|乱|硬|软)了?(?:半分|一分|两分|三分|五分|七分)/g, tip: "禁给情绪/状态硬标刻度（半分/三分/七分）；正常熟语（没有半分人样/几分诧异）放行" },
     { level: "warn", cat: "顿号长定语", re: /[^，。！？：“”\n]{3,11}、[^，。！？：“”\n]{4,16}的[\u4e00-\u9fa5]{1,5}/g, tip: "禁顿号长定语，拆成“先写动作 + 独立短白描”" },
-    { level: "warn", cat: "拧巴微副词/油腻比喻", re: /(?:极轻地|极慢地|微微一顿|动作微滞|一丝|一抹|硬生生|宛如|仿佛|犹如|如潮水般|空气仿佛|瞬间被.{1,6}冲淡|雨都冲不散)/g, tip: "删拧巴微副词与陈旧比喻，直写物理动作与名词" },
-    { level: "warn", cat: "AI酷哥套词/剧本卡点", re: /(?:瞳孔微缩|瞳孔一缩|嘴角勾起|嘴角微勾|眼皮没抬|没温度的眼睛|半拍都没乱|眸光微闪|指尖微颤|指尖轻叩|指尖微凉|指尖一顿|指尖摩挲|下一瞬|这一息间|就在这刹|话音落定|青筋暴突|青筋怒绽|肌肉坟起|声音发干|似笑非笑地道|意味深长地道)/g, tip: "删 AI 剧本微动作词，改用视线移动、停顿或真实物件" },
-    { level: "warn", cat: "辩证腔/否定排比", re: /(?:不是[^，。！？\n]{1,14}而是|这哪是[^，。！？\n]{1,12}[，,]分明是|没有[^，。！？\n]{1,10}[，,]也没有)/g, tip: "删否定排比与辩证腔，直接写最后落点" },
-    { level: "warn", cat: "心理说明书/旁白", re: /(?:心中一惊|心里十分震惊|心中暗忖|心里明白|暗自思量|心中一凛|意思再明白不过|不禁感叹|显而易见|原来如此|账得算明白|那潭水|水很深|无形的大网|冰山一角|暗流涌动|某种意义上|这意味着|不得不说|换句话说)/g, tip: "删心理直白词与旁白总结，改用微动作或台词推出" }
+    { level: "warn", cat: "假武侠特效/抒情烂尾", re: /(?:无风自垂|踩雪无痕|不留半分脚印|竖瞳缩成细针|瞳孔缩成细针|融进漫天暮色|两道孤影拉长|如潮水般涌来|空气仿佛凝固|北风骤然停死)/g, tip: "删廉价玄幻假特效与中学生暮色抒情收尾，改用参照系对比或干脆落动作" },
+    { level: "warn", cat: "群演播音腔/样板间", re: /(?:开始议论起来|满堂顿时嗡嗡|满堂嗡嗡响成一片|茶客们交头接耳|叹气声此起彼伏|炭盆烧得正旺|青烟笔直上升)/g, tip: "删舞台剧群演提示语与炭盆香烟固定布景，直接切对话或单列短地名" },
+    { level: "warn", cat: "AI僵硬套词", re: /(?:极轻地|极慢地|瞳孔微缩|瞳孔一缩|嘴角勾起|嘴角微勾|眼皮没抬|没温度的眼睛|半拍都没乱|指尖微颤|指尖轻叩|指尖微凉|指尖一顿|指尖摩挲|话音落定|青筋暴突|青筋怒绽|肌肉坟起|声音发干|似笑非笑地道|意味深长地道)/g, tip: "删 AI 僵硬套词（已放行《望长天》高频词：抬眸/垂眸/轻笑/缓缓/一抹/一丝/仿佛/沉默）" },
+    { level: "warn", cat: "段尾总结/说教腔", re: /(?:心中一惊|心里十分震惊|心中暗忖|心里明白|暗自思量|心中一凛|意思再明白不过|不禁感叹|显而易见|原来如此|账得算明白|那潭水|水很深|无形的大网|冰山一角|暗流涌动|某种意义上|这意味着|不得不说|换句话说)/g, tip: "删段尾复述因果与说教总结，动作/台词落定即收笔，或换极短冷判词" }
   ];
 
   function scanAiRadar(text) {
@@ -4094,7 +4101,7 @@ textarea {
       const isShortNonDlg = p.length <= 10 && !/[“"]/.test(p);
       if (isShortNonDlg) shortRun++;
       else shortRun = 0;
-      const runWarn = shortRun >= 4 ? `连续第 ${shortRun} 段 ≤10 字非对话碎段（建议与邻段合拢，防写诗化）` : "";
+      const runWarn = shortRun >= 6 ? `连续第 ${shortRun} 段 ≤10 字非对话碎段（已超过《望长天》常规断奏，可适当合拢）` : "";
 
       // Deduplicate overlapping spans (prefer red / earlier)
       hits.sort((a, b) => a.start - b.start || (a.level === "red" ? -1 : 1));
@@ -4377,7 +4384,7 @@ textarea {
           <div class="wash-bar-row">
             <strong style="font-size:12.5px;color:var(--primary);">🪄 Gemini 桌面端双窗洗稿</strong>
             <button class="btn btn-sm" id="btnCopyWindowA" title="零JSON污染：仅打包本章骨纲+前2章+出场硬事实，粘进窗口A出剧情粗稿">📝 复制粗稿包（窗口A）</button>
-            <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="含3组成对AI→原著示范+同场景原文+当前粗稿，粘进全新窗口B洗遣词造句">✨ 复制成对洗稿包（窗口B）</button>
+            <button class="btn btn-jade btn-sm" id="btnCopyWindowB" title="按《望长天》5大真骨架拆骨重构+同场景原著样本，粘进全新窗口B重写">✨ 复制《望长天》洗稿包（窗口B）</button>
             <select id="draftWashRange" title="推荐按 3 段切（每段约 800 字，防长文本注意力发散反弹 AI 味）">
               <option value="p1" ${uiState.washRange === "p1" ? "selected" : ""}>切片：第1/3段（防发散推荐）</option>
               <option value="p2" ${uiState.washRange === "p2" ? "selected" : ""}>切片：第2/3段</option>
@@ -4388,8 +4395,8 @@ textarea {
             </select>
             <select id="draftWashScene">${sceneOptions}</select>
             <select id="draftWashSource">
+              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》2章（推荐）</option>
               <option value="dual" ${uiState.washSource === "dual" ? "selected" : ""}>双源：望长天+散修一卷</option>
-              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》2章</option>
               <option value="vol1" ${uiState.washSource === "vol1" ? "selected" : ""}>纯《散修一卷》2章</option>
             </select>
             <button class="btn btn-sm" id="btnDraftReroll">🎲 换一批</button>
@@ -4449,22 +4456,22 @@ textarea {
 
     function refreshTelemetry() {
       const s = calcDraftTelemetry(data.currentDraft.content);
-      const bareWarn = s.dlgParas >= 5 && Number(s.bareRatio) > 78;
-      const longWarn = s.paras >= 10 && Number(s.longRatio) < 16;
-      const spWarn = s.screenplayCount > 4;
-      const colonWarn = s.colonCount > 8;
+      const bareWarn = s.dlgParas >= 5 && Number(s.bareRatio) > 82;
+      const longWarn = s.paras >= 10 && Number(s.longRatio) < 4;
+      const spWarn = s.screenplayCount > 6;
+      const colonWarn = s.colonCount > 18;
       const redCnt = s.sealedHits.length + s.physicalHits.length;
       const warnCnt = s.aiHits.length + s.bareRuns.length + (spWarn ? 1 : 0) + (colonWarn ? 1 : 0) + (longWarn ? 1 : 0);
 
       document.getElementById("draftStats").innerHTML = `
-        <span class="stat-chip">字数 <strong>${s.chars}</strong>（均~2200）</span>
-        <span class="stat-chip">段落 <strong>${s.paras}</strong> · 均长 <strong>${s.avg}</strong></span>
-        <span class="stat-chip ${spWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≤ 4 次">剧本词 <strong>${s.screenplayCount}</strong>/4</span>
-        <span class="stat-chip ${colonWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≤ 8 次">冒号对话 <strong>${s.colonCount}</strong>/8</span>
-        <span class="stat-chip ${longWarn ? "warn" : "ok"}" title="与引擎 v4-check 统一：目标 ≥ 16%">40字+长段 <strong>${s.longRatio}%</strong></span>
-        <span class="stat-chip ${bareWarn ? "warn" : ""}" title="参考区间 55%–78%">裸对话 <strong>${s.bareRatio}%</strong></span>
+        <span class="stat-chip">字数 <strong>${s.chars}</strong></span>
+        <span class="stat-chip">段落 <strong>${s.paras}</strong> · 均长 <strong>${s.avg}</strong>（望长天~22）</span>
+        <span class="stat-chip ${spWarn ? "warn" : "ok"}" title="对齐 v4.3.1：≤6 次（已放行轻笑/挑眉/冷哼/喉结）">僵硬词 <strong>${s.screenplayCount}</strong>/6</span>
+        <span class="stat-chip ${colonWarn ? "warn" : "ok"}" title="对齐 v4.3.1：行内冒号 ≤18 次（放行望长天换行引语）">行内冒号 <strong>${s.colonCount}</strong>/18</span>
+        <span class="stat-chip ${longWarn ? "warn" : ""}" title="兼容《望长天》短段断奏，仅 <4% 提醒">40字+长段 <strong>${s.longRatio}%</strong></span>
+        <span class="stat-chip ${bareWarn ? "warn" : ""}">裸对话 <strong>${s.bareRatio}%</strong></span>
         <button class="stat-chip ${redCnt ? "danger" : warnCnt ? "warn" : "ok"}" style="cursor:pointer;" id="btnToggleTel">
-          ${redCnt ? `🔴 硬红线 ${redCnt}` : warnCnt ? `🟡 节奏/AI提醒 ${warnCnt}` : "✅ 实时体检全绿"}
+          ${redCnt ? `🔴 硬红线 ${redCnt}` : warnCnt ? `🟡 提醒 ${warnCnt}` : "✅ 实时体检全绿"}
         </button>
       `;
 
@@ -4472,12 +4479,12 @@ textarea {
       const lines = [];
       if (s.sealedHits.length) lines.push(`<div style="color:var(--accent);"><strong>🔴 封印禁词触雷：</strong>${escapeHtml(s.sealedHits.join("；"))}</div>`);
       if (s.physicalHits.length) lines.push(`<div style="color:var(--accent);"><strong>🔴 人物生理硬约束：</strong>${escapeHtml(s.physicalHits.join("；"))}</div>`);
-      if (spWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 现代剧本微动作词偏多 (${s.screenplayCount} 次 &gt; 4)：</strong>挑眉/冷笑/眯眼/指尖等建议点【📡 AI味雷达】精简。</div>`);
-      if (colonWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 冒号对话 ：“ 偏多 (${s.colonCount} 次 &gt; 8)：</strong>可改成纯裸对话拉扯或朴素动作接台词。</div>`);
-      if (s.aiHits.length) lines.push(`<div style="color:var(--warn);"><strong>🟡 AI 套词/心理概括：</strong>${escapeHtml(s.aiHits.join("；"))}</div>`);
+      if (spWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 AI 僵硬套词偏多 (${s.screenplayCount} 次 &gt; 6)：</strong>可点【✂️ 逐段精修】清理（轻笑/挑眉/喉结等已放行）。</div>`);
+      if (colonWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 行内冒号 ：“ 偏多 (${s.colonCount} 次 &gt; 18)：</strong>可改成《望长天》招牌“神态冒号+换行另起引号”。</div>`);
+      if (s.aiHits.length) lines.push(`<div style="color:var(--warn);"><strong>🟡 段尾总结/套词：</strong>${escapeHtml(s.aiHits.join("；"))}</div>`);
       if (s.bareRuns.length) lines.push(`<div style="color:var(--warn);"><strong>🟡 连续 4+ 段纯裸对话：</strong>${escapeHtml(s.bareRuns.join("；"))}</div>`);
-      if (bareWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 纯裸对话偏高 (${s.bareRatio}% &gt; 78%)：</strong>可将部分动作提示语与台词合并同段。</div>`);
-      if (longWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 40字以上长段偏低 (${s.longRatio}% &lt; 16%)：</strong>可揉合同镜头碎段，恢复原著流畅呼吸感。</div>`);
+      if (bareWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 纯裸对话偏高 (${s.bareRatio}% &gt; 82%)：</strong>可适当穿插神态动作与冷场停顿。</div>`);
+      if (longWarn) lines.push(`<div style="color:var(--warn);"><strong>🟡 40字以上长段过少 (${s.longRatio}% &lt; 4%)：</strong>可留几段顺流长句拉开变速反差。</div>`);
       if (!lines.length) lines.push(`<div style="color:var(--jade);">当前正文未检出封印禁词、残缺越界、AI 高频套词或连续裸对话堆积。</div>`);
       telBox.innerHTML = lines.join("");
       telBox.classList.toggle("hidden", !uiState.telemetryOpen);
@@ -4701,7 +4708,7 @@ textarea {
       const res = scanAiRadar(data.currentDraft.content);
       const hardPinned = ensurePinnedSpans();
       const reworkMap = ensureReworkNotes();
-      const colonWarn = res.inlineColons > 8;
+      const colonWarn = res.inlineColons > 18;
 
       const counts = { all: res.rows.length, flagged: 0, pinned: 0, rework: 0 };
       res.rows.forEach(r => {
@@ -4727,11 +4734,11 @@ textarea {
       wrap.innerHTML = `
         <div class="radar-summary">
           <div>
-            <strong>✂️ 逐段精修与 AI 味检查</strong>（已放行白名单：冷哼一声 / 淡淡道 / 挑了挑眉 / 笑了笑）
+            <strong>✂️ 逐段精修与 AI 味检查</strong>（已放行《望长天》高频词：抬眸/垂眸/轻笑/缓缓/一抹/一丝/仿佛/沉默；严格拦截“不是…而是…”）
             <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
               <span class="stat-chip ${res.totalRed ? "danger" : "ok"}">🔴 红线禁词/穿帮 ${res.totalRed}</span>
-              <span class="stat-chip ${res.totalWarn ? "warn" : "ok"}">🟠 AI套词/分数词/定语 ${res.totalWarn}</span>
-              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">冒号对话 ：“ ${res.inlineColons} 次（目标 ≤8）</span>
+              <span class="stat-chip ${res.totalWarn ? "warn" : "ok"}">🟠 辩证排比/刻度尺/假特效/播音腔 ${res.totalWarn}</span>
+              <span class="stat-chip ${colonWarn ? "warn" : "ok"}">行内冒号 ：“ ${res.inlineColons} 次（≤18）</span>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -5270,8 +5277,8 @@ textarea {
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;margin-bottom:8px;">
           <label>来源配比：
             <select id="washSourceSel" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);">
+              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》（跨区 2 章 · 推荐）</option>
               <option value="dual" ${uiState.washSource === "dual" ? "selected" : ""}>双源混搭（望长天 1 章 + 散修第一卷 1 章）</option>
-              <option value="wct" ${uiState.washSource === "wct" ? "selected" : ""}>纯《望长天》（跨区 2 章）</option>
               <option value="vol1" ${uiState.washSource === "vol1" ? "selected" : ""}>纯《散修》第一卷（跨区 2 章）</option>
             </select>
           </label>
@@ -6011,6 +6018,10 @@ textarea {
     if (patch.benchmarkStyleKit && typeof patch.benchmarkStyleKit === "object") {
       data.benchmarkStyleKit = Object.assign({}, data.benchmarkStyleKit || {}, patch.benchmarkStyleKit);
       stats.push("对标词表");
+    }
+    if (Array.isArray(patch.preWriteRules) && patch.preWriteRules.length) {
+      data.preWriteRules = patch.preWriteRules;
+      stats.push(`写前要求+${patch.preWriteRules.length}`);
     }
     if (Array.isArray(patch._workbenchChanges)) {
       data._workbenchChanges = patch._workbenchChanges;
